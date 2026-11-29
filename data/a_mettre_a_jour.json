@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-11-28 08:45",
+ "genere_le": "2026-11-29 08:25",
  "elections_sans_resultat": [
   "Albanie (2025-05-11)",
   "Allemagne (2025-02-23)",
@@ -20,6 +20,7 @@
   "Cap-Vert (2026-11-15)",
   "Comores (2025-01-12)",
   "Equateur (2025-02-09)",
+  "Espagne (2026-11-29)",
   "Etats-Unis (2025-11-04)",
   "Etats-Unis (2026-11-03)",
   "France (2026-09-27)",
@@ -88,7 +89,13 @@
    "pays": "Nouvelle-Zelande",
    "chambre": "Chambre des représentants",
    "election": "2026-11-07",
-   "jours": 21
+   "jours": 22
+  },
+  {
+   "pays": "Espagne",
+   "chambre": "Congreso de los Diputados",
+   "election": "2026-11-29",
+   "jours": 0
   }
  ],
  "dirigeants_nationaux": [
