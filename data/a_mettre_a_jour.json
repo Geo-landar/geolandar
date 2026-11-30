@@ -1,11 +1,12 @@
 {
- "genere_le": "2026-11-29 08:25",
+ "genere_le": "2026-11-30 09:46",
  "elections_sans_resultat": [
   "Albanie (2025-05-11)",
   "Allemagne (2025-02-23)",
   "Australie (2025-05-03)",
   "Australie (2025-05-24)",
   "Bahamas (2026-09-30)",
+  "Bahrein (2026-11-30)",
   "Barbade (2025-10-07)",
   "Belize (2025-03-12)",
   "Belize (2025-11-30)",
@@ -20,7 +21,6 @@
   "Cap-Vert (2026-11-15)",
   "Comores (2025-01-12)",
   "Equateur (2025-02-09)",
-  "Espagne (2026-11-29)",
   "Etats-Unis (2025-11-04)",
   "Etats-Unis (2026-11-03)",
   "France (2026-09-27)",
@@ -89,19 +89,21 @@
    "pays": "Nouvelle-Zelande",
    "chambre": "Chambre des représentants",
    "election": "2026-11-07",
-   "jours": 22
+   "jours": 23
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 0
+   "jours": 1
   }
  ],
  "dirigeants_nationaux": [
   "Serbie : affiché Aleksandar Čupić ; Wikipédia (fr) Ana Brnabić depuis le 2026-09-28 — Wikidata indique une prise de fonction plus récente"
  ],
  "dirigeants_regionaux": [
+  "Argentine / Chubut : site 'Ignacio Torres', proposé 'Gustavo Menna' (liste Wikipédia, article Wikipédia ; prise de fonction antérieure à notre vérification)",
+  "Argentine / Mendoza : site 'Alfredo Cornejo', proposé 'Hebe Casado' (liste Wikipédia, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Bresil / Alagoas : site 'JHC (João Henrique Caldas)', proposé 'Paulo Dantas' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Amapá : site 'Dr. Furlan', proposé 'Clécio Luís' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Maranhão : site 'Eduardo Braide', proposé 'Carlos Brandão' (liste Wikipédia, article Wikipédia ; sans date)",
