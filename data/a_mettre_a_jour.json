@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-01 17:16",
+ "genere_le": "2026-12-02 22:30",
  "elections_sans_resultat": [
   "Albanie (2025-05-11)",
   "Allemagne (2025-02-23)",
@@ -89,13 +89,13 @@
    "pays": "Nouvelle-Zelande",
    "chambre": "Chambre des représentants",
    "election": "2026-11-07",
-   "jours": 24
+   "jours": 25
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 2
+   "jours": 3
   }
  ],
  "dirigeants_nationaux": [
