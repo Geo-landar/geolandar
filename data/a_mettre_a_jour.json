@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-04 01:55",
+ "genere_le": "2026-12-05 08:54",
  "elections_sans_resultat": [
   "Albanie (2025-05-11)",
   "Allemagne (2025-02-23)",
@@ -28,6 +28,7 @@
   "Gabon (2025-09-27)",
   "Gabon (2025-10-11)",
   "Gabon (2025-10-18)",
+  "Gambie (2026-12-05)",
   "Grece (2025-01-25)",
   "Grenade (2026-11-05)",
   "Guinee (2025-03-31)",
@@ -89,13 +90,13 @@
    "pays": "Nouvelle-Zelande",
    "chambre": "Chambre des représentants",
    "election": "2026-11-07",
-   "jours": 27
+   "jours": 28
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 5
+   "jours": 6
   }
  ],
  "dirigeants_nationaux": [
