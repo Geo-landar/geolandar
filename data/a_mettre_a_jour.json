@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-05 08:54",
+ "genere_le": "2026-12-06 08:41",
  "elections_sans_resultat": [
   "Albanie (2025-05-11)",
   "Allemagne (2025-02-23)",
@@ -90,13 +90,13 @@
    "pays": "Nouvelle-Zelande",
    "chambre": "Chambre des représentants",
    "election": "2026-11-07",
-   "jours": 28
+   "jours": 29
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 6
+   "jours": 7
   }
  ],
  "dirigeants_nationaux": [
@@ -110,12 +110,13 @@
   "Bresil / Pará : site 'Dr. Daniel', proposé 'Hana Ghassan' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Paraná : site 'Sergio Moro', proposé 'Ratinho Junior' (Wikidata, liste Wikipédia, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Bresil / Rio Grande do Sul : site 'Luciano Zucco', proposé 'Eduardo Leite' (liste Wikipédia, article Wikipédia ; sans date)",
-  "Bresil / Roraima : site 'Arthur Henrique', proposé 'Soldado Sampaio' (liste Wikipédia, article Wikipédia ; sans date)",
+  "Bresil / Roraima : site 'Arthur Henrique', proposé 'Soldado Sampaio' (Wikidata, liste Wikipédia, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Bresil / Amazonas : site 'Omar Aziz', proposé 'Roberto Cidade' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Tocantins : site 'Vicentinho Júnior', proposé 'Wanderlei Barbosa' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Rio Grande do Norte : site 'Cadu de Lula', proposé 'Fátima Bezerra' (Wikidata, liste Wikipédia, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Bresil / Espírito Santo : site 'Lorenzo Pazolini', proposé 'Ricardo Ferraço' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Rio de Janeiro : site 'Douglas Ruas', proposé 'Ricardo Couto' (liste Wikipédia, article Wikipédia ; sans date)",
+  "Ethiopie / Dire Dawa : site 'Abdullahi Aden', proposé 'Kedir Juhar' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Östergötland : site 'Marie Morell', proposé 'Carl Fredrik Graf' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Blekinge : site 'Robert Lindén', proposé 'Ulrica Messing' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Västerbotten : site 'Peter Olofsson', proposé 'Helene Hellmark Knutsson' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)"
