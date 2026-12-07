@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-06 08:41",
+ "genere_le": "2026-12-07 09:41",
  "elections_sans_resultat": [
   "Albanie (2025-05-11)",
   "Allemagne (2025-02-23)",
@@ -90,13 +90,13 @@
    "pays": "Nouvelle-Zelande",
    "chambre": "Chambre des représentants",
    "election": "2026-11-07",
-   "jours": 29
+   "jours": 30
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 7
+   "jours": 8
   }
  ],
  "dirigeants_nationaux": [
@@ -119,6 +119,7 @@
   "Ethiopie / Dire Dawa : site 'Abdullahi Aden', proposé 'Kedir Juhar' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Östergötland : site 'Marie Morell', proposé 'Carl Fredrik Graf' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Blekinge : site 'Robert Lindén', proposé 'Ulrica Messing' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
+  "Suede / Skåne : site 'Carl Johan Sonesson', proposé 'Peter Danielsson' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Västerbotten : site 'Peter Olofsson', proposé 'Helene Hellmark Knutsson' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)"
  ]
 }
