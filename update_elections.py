@@ -261,7 +261,7 @@ def requete_decouverte(jours_avant=90, jours_apres=3 * 366):
     debut = (date.today() - timedelta(days=jours_avant)).isoformat()
     fin = (date.today() + timedelta(days=jours_apres)).isoformat()
     return f"""
-SELECT DISTINCT ?election ?pays ?paysLabel ?iso ?date ?datePrecision ?typeLabel ?type ?juri ?juriIso WHERE {{
+SELECT DISTINCT ?election ?electionLabel ?pays ?paysLabel ?iso ?date ?datePrecision ?typeLabel ?type ?juri ?juriIso WHERE {{
   ?election wdt:P31 ?type .
   ?type wdt:P279* wd:Q40231 .
   ?election wdt:P17 ?pays .
@@ -345,7 +345,7 @@ def v(row, cle):
 # ══════════════════════════════════════
 def lire_decouverte(data):
     """Transforme les lignes Wikidata en élections à enregistrer (liste de dict)."""
-    elections, ignorees, hors_site = {}, 0, set()
+    elections, ignorees, hors_site, libelles = {}, 0, set(), {}
     for row in data:
         label_pays = v(row, "paysLabel")
         pays = pays_site(label_pays, v(row, "iso"))
@@ -382,12 +382,21 @@ def lire_decouverte(data):
             national = libelle_national(type_label)  # pas de juridiction : prudence
         niveau = "national" if (national and not partielle) else "regionale"
         cle = (pays, date_el)
+        nom_el = v(row, "electionLabel")
+        if nom_el and not QID_BRUT.match(nom_el.strip()):
+            libelles.setdefault(cle, set()).add(nom_el.strip())
         # Une même élection peut sortir plusieurs fois (plusieurs types) : on garde le plus précis
         # présidentielle et législatives le même jour : on garde la présidentielle
         if cle not in elections or (elections[cle]["niveau"] == "regionale" and niveau == "national") \
            or (niveau == "national" and elections[cle]["type"] != "p" and code_type(type_label) == "p"):
             elections[cle] = {"pays": pays, "date": date_el, "cert": cert, "type": code_type(type_label),
                               "libelle": type_label, "niveau": niveau, "partielle": partielle}
+    # Nom affiché de l'élection (plusieurs scrutins le même jour : nombre + premiers noms)
+    for cle, e in elections.items():
+        noms = sorted(libelles.get(cle, ()))
+        if len(noms) == 1: e["nom"] = noms[0]
+        elif noms: e["nom"] = f"{len(noms)} scrutins : " + " ; ".join(noms[:5]) + (" ; …" if len(noms) > 5 else "")
+        else: e["nom"] = ""
     if hors_site:
         print(f"  ℹ Pays/territoires hors site ignorés : {', '.join(sorted(hors_site)[:30])}{'…' if len(hors_site) > 30 else ''}")
     return list(elections.values()), ignorees
@@ -405,6 +414,8 @@ def deux_tours(elections):
             paires[(a["pays"], a["date"])] = b["date"]
     return paires
 
+COL_LIBELLE = True     # colonne « libelle » (nom du scrutin) — créée par geolandar_medium.sql
+
 def decouvrir_elections():
     data = wikidata_query(requete_decouverte(), "découverte")
     elections, ignorees = lire_decouverte(data)
@@ -415,18 +426,26 @@ def decouvrir_elections():
         if (e["pays"], e["date"]) in SUPPRIMEES or (e["pays"], e["date"]) in seconds:
             continue
         try:
-            res = supabase.table("elections").select("id").eq("pays", e["pays"]).eq("date", e["date"]).execute()
-            if res.data: continue
-            supabase.table("elections").insert({
-                "pays": e["pays"], "date": e["date"], "winner": "", "party": "", "done": False,
-                "type": e["type"], "cert": e["cert"], "niveau": e["niveau"],
-                "updated_at": datetime.now().isoformat()
-            }).execute()
+            global COL_LIBELLE
+            res = supabase.table("elections").select("id" + (",libelle" if COL_LIBELLE else "")).eq("pays", e["pays"]).eq("date", e["date"]).execute()
+            if res.data:
+                if COL_LIBELLE and e.get("nom") and res.data[0].get("libelle") != e["nom"]:
+                    supabase.table("elections").update({"libelle": e["nom"]}).eq("id", res.data[0]["id"]).execute()
+                continue
+            ligne = {"pays": e["pays"], "date": e["date"], "winner": "", "party": "", "done": False,
+                     "type": e["type"], "cert": e["cert"], "niveau": e["niveau"],
+                     "updated_at": datetime.now().isoformat()}
+            if COL_LIBELLE and e.get("nom"): ligne["libelle"] = e["nom"]
+            supabase.table("elections").insert(ligne).execute()
             marque = (" [PARTIELLE]" if e["partielle"] else "") + (" [RÉGIONALE]" if e["niveau"] == "regionale" else "")
             print(f"  + {e['pays']} ({e['date']}) {e['libelle']}{marque}")
             nouvelles += 1
         except Exception as ex:
-            print(f"  ✗ insertion {e['pays']} {e['date']}: {ex}")
+            if "libelle" in str(ex) and COL_LIBELLE:
+                COL_LIBELLE = False
+                print("  ⚠ colonne « libelle » absente de la table elections (fichier geolandar_medium.sql) : noms des scrutins non enregistrés")
+            else:
+                print(f"  ✗ insertion {e['pays']} {e['date']}: {ex}")
     print(f"  {nouvelles} nouvelles élections ajoutées, {ignorees} lignes ignorées")
     # Seconds tours
     for (pays, d1), d2 in paires.items():
