@@ -169,6 +169,7 @@ def main():
         except Exception as ex:
             print(f"  ✗ {p} : {type(ex).__name__}"); continue
         n_en, n_fr = personne(champ(t_en, "after_election")), personne(champ(t_fr, "successeur"))
+        print(f"  · {p} ({e['date']}) : en « {en} » → {n_en or '—'} ; fr « {fr} » → {n_fr or '—'} ; affiché {dirs[p].get('nom')}")
         poste = re.sub(r"\[\[(?:[^\]|]*\|)?([^\]]+)\]\]", r"\1", champ(t_fr, "poste")).strip()
         d = dirs[p]
         actuel = d.get("nom") or ""
