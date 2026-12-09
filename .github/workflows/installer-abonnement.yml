@@ -1,0 +1,35 @@
+name: Installer l'abonnement (Stripe + Supabase)
+# À lancer à la main (Actions → ce workflow → Run workflow) après avoir ajouté
+# les secrets STRIPE_SECRET_KEY et SUPABASE_ACCESS_TOKEN au dépôt.
+on:
+  workflow_dispatch:
+    inputs:
+      mode_reel:
+        description: "Clé Stripe de mode réel : écrire « oui » pour confirmer (sinon laisser vide)"
+        required: false
+        default: ""
+jobs:
+  installer:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_PROJECT_REF: tmbupyyugedmtmvzadeq
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
+      MODE_REEL: ${{ inputs.mode_reel }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install requests
+      - name: Formules, espace abonné et avis de paiement dans Stripe
+        run: python tools/installer_stripe.py
+      - uses: supabase/setup-cli@v1
+        with: { version: latest }
+      - name: Secrets des fonctions Supabase
+        run: supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" STRIPE_SECRET_KEY="$STRIPE_SECRET_KEY" STRIPE_WEBHOOK_SECRET="$STRIPE_WEBHOOK_SECRET"
+      - name: Déployer les fonctions d'abonnement
+        run: |
+          supabase functions deploy creer-paiement --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy portail-client --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy supprimer-compte --project-ref "$SUPABASE_PROJECT_REF"
+          supabase functions deploy webhook-stripe --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt
