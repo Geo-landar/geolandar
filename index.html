@@ -4697,6 +4697,72 @@ function designeHTML(pays){
 }
 setTimeout(syncDesignes, 3000);
 
+/* ══ TRADUCTION ANGLAISE DU CONTENU ══
+   Les textes de l'interface sont déjà bilingues. Les contenus rédigés en
+   français (fiches, enjeux, institutions, descriptions…) sont traduits chaque
+   nuit par l'automatisation (tools/traduire.py, DeepL) dans
+   data/traductions_en.json. En anglais, chaque texte affiché qui figure dans
+   ce dictionnaire est remplacé par sa traduction ; le français d'origine est
+   gardé pour revenir en arrière. */
+var TRAD_EN = null, _tradObs = null;
+function chargerTraductions(cb){
+  if (TRAD_EN) return cb && cb();
+  fetch('https://geolandar.fr/data/traductions_en.json', { cache: 'no-cache' })
+    .then(function(r){ return r.ok ? r.json() : {}; })
+    .then(function(d){ TRAD_EN = d || {}; if (cb) cb(); })
+    .catch(function(){ TRAD_EN = {}; });
+}
+function _tradTexte(n){
+  var v = n.nodeValue, k = v && v.trim();
+  if (!k || k.length < 3) return;
+  if (lang === 'en') {
+    var en = TRAD_EN && TRAD_EN[k];
+    if (en && en !== k) { n._fr = v; n.nodeValue = v.replace(k, en); }
+  } else if (n._fr) { n.nodeValue = n._fr; n._fr = null; }
+}
+function traduireDans(racine){
+  if (!racine || (lang !== 'en' && !racine._tradVu)) return;
+  if (lang === 'en' && !TRAD_EN) return;
+  var w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, null), n;
+  while ((n = w.nextNode())) {
+    var p = n.parentNode && n.parentNode.nodeName;
+    if (p === 'SCRIPT' || p === 'STYLE') continue;
+    _tradTexte(n);
+  }
+  if (racine.querySelectorAll) racine.querySelectorAll('[title],[placeholder]').forEach(function(el){
+    ['title', 'placeholder'].forEach(function(a){
+      var v = el.getAttribute(a); if (!v) return;
+      if (lang === 'en' && TRAD_EN && TRAD_EN[v.trim()]) { el['_fr_' + a] = v; el.setAttribute(a, TRAD_EN[v.trim()]); }
+      else if (lang !== 'en' && el['_fr_' + a]) { el.setAttribute(a, el['_fr_' + a]); el['_fr_' + a] = null; }
+    });
+  });
+  racine._tradVu = true;
+}
+function activerTraduction(){
+  if (!_tradObs && window.MutationObserver) {
+    _tradObs = new MutationObserver(function(muts){
+      if (lang !== 'en' || !TRAD_EN) return;
+      muts.forEach(function(m){
+        m.addedNodes.forEach(function(x){ if (x.nodeType === 3) _tradTexte(x); else if (x.nodeType === 1) traduireDans(x); });
+        if (m.type === 'characterData' && !m.target._fr) _tradTexte(m.target);
+      });
+    });
+    _tradObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+  traduireDans(document.body);
+}
+(function(){
+  var _setLang = setLang;
+  setLang = function(l){
+    var r = _setLang.apply(this, arguments);
+    if (l === 'en') chargerTraductions(activerTraduction);
+    else { document.body._tradVu = true; traduireDans(document.body); }
+    return r;
+  };
+  if (typeof lang !== 'undefined' && lang === 'en') chargerTraductions(activerTraduction);
+})();
+
+
 /* Resynchroniser les dirigeants toutes les 6 heures */
 setInterval(syncDirigeants, 6 * 60 * 60 * 1000);
 /* Re-synchroniser toutes les heures */
