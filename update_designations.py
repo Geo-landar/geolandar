@@ -153,7 +153,7 @@ def main():
     utiles = [e for e in els if "-00" not in e["date"] and
               ((e["type"] == "l" and e["pays"] not in pays_hos) or (e["type"] == "p" and e["pays"] in pays_hos))]
     print(f"  {len(utiles)} élection(s) récente(s) à surveiller")
-    arts = articles(utiles, iso)
+    arts = {}      # Wikidata renvoie une erreur 500 sur cette requête : recherche directe sur Wikipédia
     vus, ecrits, retires = set(), [], []
     for e in sorted(utiles, key=lambda x: x["date"], reverse=True):
         p = e["pays"]
@@ -162,6 +162,8 @@ def main():
         en, fr = arts.get((p, e["date"]), ("", ""))
         if not (en and fr):
             en, fr = articles_par_recherche(e, iso)
+        if re.search(r"local|municipal|regional|gubernatorial|state|provincial|mayoral", en, re.I):
+            en, fr = "", ""
         if not (en and fr):
             print(f"  · {p} ({e['date']}) : article Wikipédia {'anglais' if not en else 'français'} introuvable"); continue
         try:
