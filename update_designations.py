@@ -49,7 +49,8 @@ def wikidata(q):
                              headers={"Accept": "application/json", **UA}, timeout=120)
             r.raise_for_status(); return r.json()["results"]["bindings"]
         except Exception as e:
-            print(f"  Wikidata erreur (essai {essai + 1}) : {type(e).__name__}"); time.sleep(10)
+            code = getattr(getattr(e, "response", None), "status_code", "")
+            print(f"  Wikidata erreur (essai {essai + 1}) : {type(e).__name__} {code}"); time.sleep(10)
     return []
 
 def articles(elections, iso):
@@ -78,6 +79,34 @@ def articles(elections, iso):
         if (en and fr) or not (a and b2):
             if en or fr: res[cle] = (en or a, fr or b2)
     return res
+
+def articles_par_recherche(e, iso):
+    """Secours sans Wikidata : recherche de l'article anglais de l'élection, puis son équivalent français."""
+    try:
+        import pycountry
+        nom = pycountry.countries.get(alpha_2=iso[e["pays"]]).name.split(",")[0]
+    except Exception:
+        return ("", "")
+    an = e["date"][:4]
+    try:
+        r = requests.get("https://en.wikipedia.org/w/api.php", headers=UA, timeout=60, params={
+            "action": "query", "list": "search", "srsearch": f'intitle:{an} intitle:election "{nom}"', "srlimit": 10,
+            "format": "json", "formatversion": 2}).json()
+    except Exception:
+        return ("", "")
+    exclus = re.compile(r"local|municipal|regional|gubernatorial|by-election|state|provincial|mayoral|primar|leadership|senate|recall|referendum", re.I)
+    voulu = re.compile(r"presidential" if e["type"] == "p" else r"general|parliamentary|legislative|federal|national", re.I)
+    for x in r.get("query", {}).get("search", []):
+        t = x["title"]
+        if an in t and voulu.search(t) and not exclus.search(t):
+            try:
+                ll = requests.get("https://en.wikipedia.org/w/api.php", headers=UA, timeout=60, params={
+                    "action": "query", "prop": "langlinks", "titles": t, "lllang": "fr", "format": "json", "formatversion": 2}).json()
+                fr = (ll["query"]["pages"][0].get("langlinks") or [{}])[0].get("title", "")
+            except Exception:
+                fr = ""
+            return (t, fr)
+    return ("", "")
 
 def encadre(lang, titre):
     r = requests.get(f"https://{lang}.wikipedia.org/w/api.php", headers=UA, timeout=60, params={
@@ -131,6 +160,8 @@ def main():
         if p in vus or p not in dirs: continue
         vus.add(p)
         en, fr = arts.get((p, e["date"]), ("", ""))
+        if not (en and fr):
+            en, fr = articles_par_recherche(e, iso)
         if not (en and fr):
             print(f"  · {p} ({e['date']}) : article Wikipédia {'anglais' if not en else 'français'} introuvable"); continue
         try:
