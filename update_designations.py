@@ -53,26 +53,30 @@ def wikidata(q):
     return []
 
 def articles(elections, iso):
-    """(pays, date) → (article anglais, article français) de l'élection."""
-    vals = " ".join(f'("{iso[e["pays"]]}" "{e["date"]}"^^xsd:date)' for e in elections if e["pays"] in iso)
+    """(pays, date) → (article anglais, article français) de l'élection.
+    Recherche par la date exacte (rapide), puis par le pays."""
+    vals = " ".join(f'("{iso[e["pays"]]}" "{e["date"]}T00:00:00Z"^^xsd:dateTime)' for e in elections if e["pays"] in iso)
     if not vals: return {}
-    q = f"""SELECT ?iso ?d ?en ?fr WHERE {{
-  VALUES (?iso ?d) {{ {vals} }}
+    q = f"""SELECT ?iso ?t ?en ?fr WHERE {{
+  VALUES (?iso ?t) {{ {vals} }}
+  ?el wdt:P585 ?t .
+  ?el wdt:P17 ?pays .
   ?pays wdt:P297 ?iso .
-  ?el wdt:P17 ?pays ; wdt:P585 ?t .
-  FILTER(xsd:date(?t) = ?d)
   OPTIONAL {{ ?en schema:about ?el ; schema:isPartOf <https://en.wikipedia.org/> . }}
   OPTIONAL {{ ?fr schema:about ?el ; schema:isPartOf <https://fr.wikipedia.org/> . }}
 }}"""
     inv = {v: k for k, v in iso.items()}
     titre = lambda u: requests.utils.unquote(u.split("/wiki/")[-1]).replace("_", " ") if u else ""
+    donnees = wikidata(q)
+    print(f"  Wikidata : {len(donnees)} réponse(s) pour {len(elections)} élection(s)")
     res = {}
-    for d in wikidata(q):
-        cle = (inv.get(d["iso"]["value"]), d["d"]["value"][:10])
+    for d in donnees:
+        cle = (inv.get(d["iso"]["value"]), d["t"]["value"][:10])
         en, fr = titre(d.get("en", {}).get("value", "")), titre(d.get("fr", {}).get("value", ""))
-        if en or fr:
-            a, b = res.get(cle, ("", ""))
-            res[cle] = (a or en, b or fr)
+        # plusieurs éléments à la même date (élection + scrutin local) : on garde celui qui a les deux articles
+        a, b2 = res.get(cle, ("", ""))
+        if (en and fr) or not (a and b2):
+            if en or fr: res[cle] = (en or a, fr or b2)
     return res
 
 def encadre(lang, titre):
