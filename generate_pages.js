@@ -177,6 +177,24 @@ const estTypeNational = t => { t = String(t || '').toLowerCase();
 })();
 /* Élection « en cours » : 1er tour passé, 2nd tour à venir */
 const enCours = e => e.d2 && isoOk(e.d2) && isPast(e) && new Date(e.d2 + 'T00:00:00') >= today;
+/* ── Une page par élection : /elections/<pays>-<type>-<année>/ ── */
+const TSLUG = { p: 'presidentielle', l: 'legislatives', s: 'senatoriales', m: 'locales', r: 'referendum' };
+const TNOM = { p: 'Élection présidentielle', l: 'Élections législatives', s: 'Élections sénatoriales', m: 'Élections locales', r: 'Référendum' };
+const anneeE = e => (/^\d{4}/.test(e.d || '') ? e.d.slice(0, 4) : '');
+function eslug(e) {
+  const y = anneeE(e); if (!y) return '';
+  let s = `${slug(e.p)}-${TSLUG[e.t] || 'election'}-${y}`;
+  const memes = E.filter(x => x.p === e.p && x.t === e.t && anneeE(x) === y);
+  if (memes.length > 1) s += '-' + (e.d || '').slice(5, 7);
+  return s;
+}
+/* « en France », « au Brésil », « aux États-Unis », « à Cuba » */
+const AU = new Set(['bresil','japon','canada','mexique','chili','perou','venezuela','paraguay','guatemala','honduras','el-salvador','costa-rica','panama','nigeria','kenya','ghana','maroc','cameroun','senegal','mali','burkina-faso','niger','rwanda','mozambique','zimbabwe','botswana','tchad','soudan','soudan-du-sud','benin','burundi','cap-vert','gabon','liberia','malawi','lesotho','togo','danemark','portugal','luxembourg','montenegro','royaume-uni','kazakhstan','pakistan','bangladesh','vietnam','nepal','sri-lanka','liban','yemen','qatar','koweit','myanmar','cambodge','laos','bhoutan','brunei','kirghizstan','tadjikistan','turkmenistan','guyana','suriname','nicaragua','timor-oriental','vanuatu','tuvalu','belarus','somaliland','zambie-x','vatican','kosovo','salvador']);
+const AUX = new Set(['etats-unis','pays-bas','emirats-arabes','philippines','comores','bahamas','fidji','maldives','seychelles','iles-salomon','iles-marshall','kiribati','tonga','samoa','palau']);
+const A = { 'cuba': 'à Cuba', 'malte': 'à Malte', 'chypre': 'à Chypre', 'singapour': 'à Singapour', 'madagascar': 'à Madagascar', 'maurice': 'à Maurice', 'haiti': 'en Haïti', 'taiwan': 'à Taïwan', 'bahrein': 'à Bahreïn', 'oman': 'à Oman', 'sao-tome-et-principe': 'à Sao Tomé-et-Principe', 'saint-kitts': 'à Saint-Kitts-et-Nevis', 'sainte-lucie': 'à Sainte-Lucie', 'saint-vincent': 'à Saint-Vincent', 'antigua-et-barbuda': 'à Antigua-et-Barbuda', 'barbade': 'à la Barbade', 'grenade': 'à la Grenade', 'dominique': 'à la Dominique', 'jamaique': 'en Jamaïque', 'nauru': 'à Nauru', 'monaco': 'à Monaco', 'djibouti': 'à Djibouti', 'israel': 'en Israël', 'rep-dominicaine': 'en République dominicaine', 'rep-du-congo': 'en République du Congo', 'rd-congo': 'en République démocratique du Congo', 'papouasie-ng': 'en Papouasie-Nouvelle-Guinée', 'trinidad-tobago': 'à Trinité-et-Tobago', 'saint-marin': 'à Saint-Marin', 'liechtenstein': 'au Liechtenstein', 'bosnie': 'en Bosnie-Herzégovine' };
+function enPays(p) { const s = slug(p), n = nom(p); return A[s] || (AU.has(s) ? 'au ' + n : AUX.has(s) ? 'aux ' + n : 'en ' + n); }
+const ePage = e => { const y = +anneeE(e); return !!y && y >= today.getFullYear() - 2 && y <= today.getFullYear() + 3; };
+const eLien = e => ePage(e) ? `/elections/${eslug(e)}/` : '';
 const IND = [['pib', 'PIB'], ['cho', 'Chômage'], ['edu', 'Éducation'], ['san', 'Santé'], ['dem', 'Démocratie'], ['cor', 'Anti-corruption']];
 const col = s => s >= 75 ? '#10b981' : s >= 50 ? '#eab308' : s >= 30 ? '#f97316' : '#ef4444';
 
@@ -288,7 +306,7 @@ const firstSentence = s => { const m = (s || '').match(/^.{20,160}?[.!?](\s|$)/)
 function electionRow(e) {
   const linked = wanted.has(e.p);
   const nm = linked ? `<a href="/pays/${slug(e.p)}/">${esc(nom(e.p))}</a>` : esc(nom(e.p));
-  return `<div class="card erow"><div class="ehead"><span class="who">${flagImg(e.p, 24)} <strong>${nm}</strong></span><span class="edate">${esc(fmtDate(e.d, e.cert))}</span></div><div><span class="badge">${esc(TYPEF[e.t] || 'Scrutin')}</span></div>${e.ctx ? `<p>${esc(firstSentence(e.ctx))}</p>` : ''}</div>`;
+  return `<div class="card erow"><div class="ehead"><span class="who">${flagImg(e.p, 24)} <strong>${nm}</strong></span><span class="edate">${esc(fmtDate(e.d, e.cert))}</span></div><div><span class="badge">${esc(TYPEF[e.t] || 'Scrutin')}</span></div>${e.ctx ? `<p>${esc(firstSentence(e.ctx))}</p>` : ''}${eLien(e) ? `<p><a href="${eLien(e)}">Date, enjeux et résultat →</a></p>` : ''}</div>`;
 }
 
 /* ── Génération d'une page ── */
@@ -328,6 +346,7 @@ function page(c, hasMap) {
       if (enCours(e)) body += `<p><strong>Élection en cours :</strong> le 1er tour a eu lieu, le résultat définitif sera connu après le second tour.</p>`;
       if (e.ctx) body += `<p>${esc(e.ctx)}</p>`;
       if (e.enjeux && e.enjeux.length) body += '<ul class="enj">' + e.enjeux.map(x => `<li><strong>${esc(x.t)}</strong> — ${esc(x.d)}</li>`).join('') + '</ul>';
+      if (eLien(e)) body += `<p><a href="${eLien(e)}">Tout sur ce scrutin →</a></p>`;
       body += '</div>';
     });
     body += '</section>';
@@ -340,6 +359,7 @@ function page(c, hasMap) {
       if (e.done && e.result && e.result.winner) body += `<p class="lname">Vainqueur : ${esc(e.result.winner)}${e.result.party ? ' <span class="ltitle">(' + esc(e.result.party) + ')</span>' : ''}</p>`;
       if (e.done && e.ctx && !e.avantScrutin) body += `<p>${esc(e.ctx)}</p>`;
       if (e.done && !e.avantScrutin && e.fiabilite && e.fiabilite.txt) body += `<p class="fiab"><strong>Fiabilité du scrutin :</strong> ${esc(e.fiabilite.txt)}${e.fiabilite.src ? ' <em>(sources : ' + esc(e.fiabilite.src) + ')</em>' : ''}</p>`;
+      if (eLien(e)) body += `<p><a href="${eLien(e)}">Tout sur ce scrutin →</a></p>`;
       body += '</div>';
     });
     body += '</section>';
@@ -475,10 +495,70 @@ Object.keys(REGION).forEach(r => {
 eh += `</p>` + FOOT;
 fs.writeFileSync(path.join(EDIR, 'index.html'), eh);
 
+/* Pages par élection */
+const MOISN = d => isoOk(d) ? new Date(d + 'T00:00:00') : null;
+function pageElection(e) {
+  const p = e.p, n = nom(p), y = anneeE(e), L = LEADERS[p], c = PAYS.find(x => x.p === p) || {}, region = REGION[e.r] || '';
+  const tn = TNOM[e.t] || 'Élection', passe = (e.done || isPast(e)) && !enCours(e);
+  const dateTxt = e.d2 ? `1er tour : ${fmtDate(e.d, e.cert)} · 2nd tour : ${fmtDate(e.d2, 1)}` : fmtDate(e.d, e.cert);
+  const lieu = enPays(p);
+  const title = passe
+    ? `${tn} ${y} ${lieu} : résultats et vainqueur | Geolandar`
+    : `${tn} ${y} ${lieu} : date, enjeux et dirigeant sortant | Geolandar`;
+  let desc = passe
+    ? `${tn} ${lieu} (${fmtDate(e.d, e.cert)})${e.done && e.result && e.result.winner ? ' : victoire de ' + e.result.winner + (e.result.party ? ' (' + e.result.party + ')' : '') : ' : résultats officiels dès leur publication'}. Contexte et institutions du pays.`
+    : `${tn} ${lieu} : ${dateTxt}. Enjeux du scrutin, dirigeant sortant${L ? ' (' + L.n + ')' : ''}, institutions et indicateurs du pays.`;
+  if (desc.length > 158) desc = desc.slice(0, 155).replace(/[ ,;:]+\S*$/, '') + '…';
+  const url = `${SITE}/elections/${eslug(e)}/`;
+  let b = `<nav class="crumb" aria-label="Fil d’Ariane"><a href="/">Geolandar</a> › <a href="/elections/">Élections</a> › <a href="/elections/${CSLUG[e.r]}/">${esc(region)}</a> › ${esc(n)} ${y}</nav>`;
+  b += `<h1>${flagImg(p, 44)} ${esc(tn)} ${y} ${esc(lieu)}</h1>`;
+  b += `<div class="card"><div class="ehead"><span class="badge">${esc(tn)}</span><span class="edate">${esc(dateTxt)}</span></div>`;
+  const dj = MOISN(enCours(e) ? e.d2 : e.d);
+  if (!passe && dj) { const j = Math.ceil((dj - today) / 86400000); if (j > 0) b += `<p><strong>J−${j}</strong> : ${enCours(e) ? 'le second tour' : 'le scrutin'} a lieu dans ${j} jour${j > 1 ? 's' : ''}.</p>`; }
+  if (!passe && e.cert && e.cert !== 1) b += `<p class="ltitle">Date indicative : elle sera précisée dès son annonce officielle.</p>`;
+  if (enCours(e)) b += `<p><strong>Élection en cours :</strong> le 1er tour a eu lieu, le résultat définitif sera connu après le second tour.</p>`;
+  if (passe && e.done && e.result && e.result.winner) b += `<p class="lname">Vainqueur : ${esc(e.result.winner)}${e.result.party ? ' <span class="ltitle">(' + esc(e.result.party) + ')</span>' : ''}</p>`;
+  if (passe && !e.done) b += `<div class="lock"><span aria-hidden="true">🔒</span> <strong>Résultats disponibles très prochainement</strong><br><span>Le scrutin a eu lieu : les résultats seront publiés dès leur validation.</span></div>`;
+  b += '</div>';
+  if (e.ctx && (!passe || !e.avantScrutin)) b += `<section><h2>Contexte</h2><p>${esc(e.ctx)}</p></section>`;
+  if (!passe && e.enjeux && e.enjeux.length) b += `<section><h2>Les enjeux</h2><ul class="enj">` + e.enjeux.map(x => `<li><strong>${esc(x.t)}</strong> — ${esc(x.d)}</li>`).join('') + '</ul></section>';
+  if (e.fiabilite && e.fiabilite.txt && (!passe || !e.avantScrutin)) b += `<section><h2>Fiabilité du scrutin</h2><p class="fiab">${esc(e.fiabilite.txt)}${e.fiabilite.src ? ' <em>(sources : ' + esc(e.fiabilite.src) + ')</em>' : ''}</p></section>`;
+  if (L) b += `<section><h2>${passe ? 'Dirigeant actuel' : 'Dirigeant sortant'}</h2><div class="card"><div class="lname">${esc(L.n)}</div><div class="ltitle">${esc(L.t)}${L.p ? ' · ' + esc(L.p) : ''}</div>${L.d ? `<p>${esc(L.d)}</p>` : ''}</div></section>`;
+  const regime = (c.s || '').replace(/^Rép\./, 'République').replace(/Monarchie const\./, 'Monarchie constitutionnelle');
+  b += `<section><h2>${esc(n)} en bref</h2><p>Régime : <strong>${esc(regime || 'non précisé')}</strong>${c.pop ? ` · Population : <strong>${esc(c.pop)}</strong>` : ''}.</p>`;
+  if (wanted.has(p)) b += `<p><a class="btn2" href="/pays/${slug(p)}/">Fiche complète : ${esc(n)} (institutions, indicateurs) →</a></p>`;
+  b += '</section>';
+  const autresPays = E.filter(x => x.p === p && x !== e && ePage(x)).sort((a, z) => (a.d || '').localeCompare(z.d || ''));
+  if (autresPays.length) b += `<section><h2>Autres scrutins ${esc(lieu)}</h2><p class="chips">` + autresPays.map(x => `<a href="${eLien(x)}">${esc(TNOM[x.t] || 'Élection')} ${anneeE(x)}</a>`).join('') + '</p></section>';
+  const autres = upcoming(e.r).filter(x => x.p !== p).slice(0, 6);
+  if (autres.length) b += `<section><h2>Prochaines élections : ${esc(region)}</h2>` + autres.map(electionRow).join('') + `<p><a class="btn2" href="/elections/${CSLUG[e.r]}/">Calendrier complet ${esc(region)} →</a></p></section>`;
+  b += `<section class="cta"><h2>Suivre toutes les élections du monde</h2><p>Globe interactif, calendrier mondial, dirigeants et institutions de 196 pays, mis à jour chaque jour.</p><a class="btn" href="/">Ouvrir Geolandar</a></section>`;
+  const ld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Geolandar', item: SITE + '/' },
+      { '@type': 'ListItem', position: 2, name: 'Élections', item: SITE + '/elections/' },
+      { '@type': 'ListItem', position: 3, name: `${tn} ${y} ${lieu}`, item: url }] }];
+  if (isoOk(e.d)) ld.push({ '@context': 'https://schema.org', '@type': 'Event', name: `${tn} ${y} ${lieu}`, startDate: e.d,
+    ...(isoOk(e.d2) ? { endDate: e.d2 } : {}), eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+    location: { '@type': 'Place', name: n, address: { '@type': 'PostalAddress', addressCountry: (ISOC[p] || '').toUpperCase() || n } },
+    description: desc, url, organizer: { '@type': 'Organization', name: SRC[p] ? SRC[p].n : 'Autorité électorale ' + (n), ...(SRC[p] ? { url: SRC[p].url } : {}) }, image: SITE + '/og-image.png' });
+  return HEAD(title, desc, url).replace('</head>', `<script type="application/ld+json">${JSON.stringify(ld)}</script></head>`) + b + FOOT;
+}
+const EPAGES = [];
+const vusE = new Set();
+E.filter(e => ePage(e) && PAYS_SITE.has(e.p)).forEach(e => {
+  const s = eslug(e); if (!s || vusE.has(s)) return; vusE.add(s);
+  const dir = path.join(EDIR, s); fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'index.html'), pageElection(e));
+  EPAGES.push(e);
+});
+/* Nettoyage : pages d'élections qui n'existent plus (élection déplacée, supprimée) */
+fs.readdirSync(EDIR).forEach(d => { if (!Object.values(CSLUG).includes(d) && d !== 'index.html' && !vusE.has(d)) fs.rmSync(path.join(EDIR, d), { recursive: true, force: true }); });
+console.log(EPAGES.length + ' page(s) d’élection générée(s)');
+
 /* Sitemap (uniquement avec --sitemap) */
 if (args.includes('--sitemap')) {
   const iso = today.toISOString().slice(0, 10);
-  const urls = [[SITE + '/', '1.0', 'daily'], [SITE + '/pays/', '0.8', 'daily'], [SITE + '/elections/', '0.8', 'daily'], ...Object.keys(REGION).filter(r => upcoming(r).length).map(r => [`${SITE}/elections/${CSLUG[r]}/`, '0.8', 'daily']), ...done.map(c => [`${SITE}/pays/${slug(c.p)}/`, '0.7', 'weekly'])];
+  const urls = [[SITE + '/', '1.0', 'daily'], [SITE + '/pays/', '0.8', 'daily'], [SITE + '/elections/', '0.8', 'daily'], ...Object.keys(REGION).filter(r => upcoming(r).length).map(r => [`${SITE}/elections/${CSLUG[r]}/`, '0.8', 'daily']), ...done.map(c => [`${SITE}/pays/${slug(c.p)}/`, '0.7', 'weekly']), ...EPAGES.map(e => [`${SITE}/elections/${eslug(e)}/`, (e.done || isPast(e)) ? '0.6' : '0.9', 'daily'])];
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map(([u, pr, f]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${iso}</lastmod>\n    <changefreq>${f}</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n') + '\n</urlset>\n');
 }
