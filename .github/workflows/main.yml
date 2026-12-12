@@ -60,6 +60,16 @@ jobs:
           git add -f data/traductions_en.json data/corrections_en.json 2>/dev/null || true
           if git diff --cached --quiet; then echo "Traductions inchangées"; else git commit -m "Traductions anglaises" && git pull --rebase && git push; fi
 
+      - name: Alertes e-mail et newsletter des abonnés (Brevo)
+        if: always()
+        continue-on-error: true
+        env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          ALERTES_TESTEURS: ${{ vars.ALERTES_TESTEURS }}
+          # Adresse des liens dans les e-mails : version de test tant que l'offre Medium n'est pas ouverte sur geolandar.fr
+          SITE_ALERTES: https://geo-landar.github.io/geolandar-dev/
+        run: python tools/envoyer_emails.py
+
       - name: Rapport « à mettre à jour à la main » et alertes
         if: always()
         env:
