@@ -1,5 +1,5 @@
 {
- "genere_le": "2026-12-16 12:09",
+ "genere_le": "2026-12-17 06:56",
  "elections_sans_resultat": [
   "Albanie (2025-05-11)",
   "Allemagne (2025-02-23)",
@@ -91,13 +91,13 @@
    "pays": "Dominique",
    "chambre": "Chambre d'assemblée (élus)",
    "election": "2026-12-16",
-   "jours": 0
+   "jours": 1
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 17
+   "jours": 18
   }
  ],
  "dirigeants_nationaux": [
