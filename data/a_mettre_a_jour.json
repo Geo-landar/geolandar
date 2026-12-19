@@ -1,17 +1,17 @@
 {
- "genere_le": "2026-12-18 06:23",
+ "genere_le": "2026-12-19 06:12",
  "chambres": [
   {
    "pays": "Dominique",
    "chambre": "Chambre d'assemblée (élus)",
    "election": "2026-12-16",
-   "jours": 2
+   "jours": 3
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 19
+   "jours": 20
   }
  ],
  "dirigeants_regionaux": [
