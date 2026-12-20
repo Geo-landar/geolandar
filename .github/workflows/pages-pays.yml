@@ -29,7 +29,8 @@ jobs:
         run: |
           git config user.name "geolandar-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add pays elections flags sitemap.xml data/lastmod.json data/indexnow_urls.txt
+          git add pays elections flags sitemap.xml
+          git add -f data/lastmod.json data/indexnow_urls.txt
           if git diff --cached --quiet; then echo "Aucun changement"; else git commit -m "Pages pays : mise à jour automatique" && git push; fi
       - name: Signaler les pages nouvelles ou modifiées à Bing et Yandex (IndexNow)
         run: |
