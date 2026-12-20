@@ -29,5 +29,22 @@ jobs:
         run: |
           git config user.name "geolandar-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add pays elections flags sitemap.xml
+          git add pays elections flags sitemap.xml data/lastmod.json data/indexnow_urls.txt
           if git diff --cached --quiet; then echo "Aucun changement"; else git commit -m "Pages pays : mise à jour automatique" && git push; fi
+      - name: Signaler les pages nouvelles ou modifiées à Bing et Yandex (IndexNow)
+        run: |
+          if [ -s data/indexnow_urls.txt ]; then
+            sleep 90  # laisser GitHub Pages publier les pages
+            python3 - <<'PY'
+          import json, urllib.request
+          urls = [u.strip() for u in open('data/indexnow_urls.txt') if u.strip()][:10000]
+          body = json.dumps({"host": "geolandar.fr", "key": "0a13f715473aa67b718d486eee09eda2", "keyLocation": "https://geolandar.fr/0a13f715473aa67b718d486eee09eda2.txt", "urlList": urls}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body, headers={"Content-Type": "application/json; charset=utf-8"})
+          try:
+              print("IndexNow :", urllib.request.urlopen(req, timeout=30).status, "-", len(urls), "adresse(s)")
+          except Exception as e:
+              print("IndexNow : envoi impossible (", e, ") — sans gravité, nouvel essai la nuit prochaine")
+          PY
+          else
+            echo "IndexNow : aucune page modifiée"
+          fi

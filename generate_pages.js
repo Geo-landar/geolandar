@@ -175,6 +175,19 @@ const estTypeNational = t => { t = String(t || '').toLowerCase();
     if (x) { if (!x.ctx && e.ctx) x.ctx = e.ctx; if (!(x.enjeux && x.enjeux.length) && e.enjeux) x.enjeux = e.enjeux; E.splice(i, 1); }
   }
 })();
+/* Doublons : une échéance « date à confirmer » qui double une autre élection du même type
+   (moins de 3 ans d'écart, déjà datée ou plus tardive) est retirée des pages publiques. */
+(function retirerDoublons() {
+  const an = e => +(String(e.d || '').slice(0, 4)) || 0;
+  const flou = e => !e.done && e.cert === 3;
+  const retires = [];
+  for (let i = E.length - 1; i >= 0; i--) {
+    const e = E[i]; if (!flou(e) || !an(e)) continue;
+    const x = E.find(z => z !== e && z.p === e.p && z.t === e.t && an(z) && Math.abs(an(z) - an(e)) <= 2 && (!flou(z) || an(z) > an(e)));
+    if (x) { retires.push(e.p + ' ' + e.t + ' ' + an(e)); E.splice(i, 1); }
+  }
+  if (retires.length) console.log('Doublons retirés (' + retires.length + ') : ' + retires.join(', '));
+})();
 /* Élection « en cours » : 1er tour passé, 2nd tour à venir */
 const enCours = e => e.d2 && isoOk(e.d2) && isPast(e) && new Date(e.d2 + 'T00:00:00') >= today;
 /* ── Une page par élection : /elections/<pays>-<type>-<année>/ ── */
@@ -309,6 +322,13 @@ function electionRow(e) {
   return `<div class="card erow"><div class="ehead"><span class="who">${flagImg(e.p, 24)} <strong>${nm}</strong></span><span class="edate">${esc(fmtDate(e.d, e.cert))}</span></div><div><span class="badge">${esc(TYPEF[e.t] || 'Scrutin')}</span></div>${e.ctx ? `<p>${esc(firstSentence(e.ctx))}</p>` : ''}${eLien(e) ? `<p><a href="${eLien(e)}">Date, enjeux et résultat →</a></p>` : ''}</div>`;
 }
 
+/* ── Questions fréquentes : texte visible + FAQPage (schema.org) ── */
+function faqHtml(qr) {
+  return `<section class="faq"><h2>Questions fréquentes</h2>` + qr.map(([q, r]) => `<details open><summary><strong>${esc(q)}</strong></summary><p>${esc(r)}</p></details>`).join('') + `</section>`;
+}
+function faqLd(qr) {
+  return { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qr.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r } })) };
+}
 /* ── Génération d'une page ── */
 function page(c, hasMap) {
   const p = c.p, n = nom(p), L = LEADERS[p], I = INFO[p] || {}, region = REGION[c.r] || '';
@@ -377,8 +397,17 @@ function page(c, hasMap) {
   const autres = upcoming(c.r).filter(e => e.p !== p).slice(0, 6);
   if (autres.length) body += `<section><h2>Autres élections : ${esc(region)}</h2>` + autres.map(electionRow).join('') + `<p><a class="btn2" href="/elections/${CSLUG[c.r]}/">Toutes les élections en ${esc(region)} d’ici 3 ans →</a></p></section>`;
 
+  const qrP = [];
+  const lieuP = enPays(p);
+  if (L) qrP.push([`Qui est au pouvoir ${lieuP} ?`, `${L.n} (${L.t}${L.p ? ', ' + L.p : ''}). La fiche est vérifiée chaque nuit à partir de plusieurs sources.`]);
+  if (first) qrP.push([`Quelle est la prochaine élection ${lieuP} ?`, `${TNOM[first.t] || 'Scrutin'} : ${fmtDate(first.d, first.cert)}${first.cert && first.cert !== 1 ? ' (date indicative, précisée dès son annonce officielle)' : ''}.`]);
+  else qrP.push([`Quand ont lieu les prochaines élections ${lieuP} ?`, `Aucun scrutin national n’est annoncé pour les trois prochaines années. Le calendrier de Geolandar est mis à jour chaque nuit.`]);
+  const regimeP = (c.s || '').replace(/^Rép\./, 'République').replace(/Monarchie const\./, 'Monarchie constitutionnelle');
+  if (regimeP) qrP.push([`Quel est le régime politique ${lieuP} ?`, `${regimeP}${I.capital ? ', avec pour capitale ' + I.capital : ''}${c.pop ? ' (population : ' + c.pop + ')' : ''}.`]);
+  if (passed.length) { const lp = passed[passed.length - 1]; qrP.push([`Quelle a été la dernière élection ${lieuP} ?`, `${TNOM[lp.t] || 'Scrutin'} du ${fmtDate(lp.d, lp.cert)}${lp.done && lp.result && lp.result.winner ? ', remportée par ' + lp.result.winner + (lp.result.party ? ' (' + lp.result.party + ')' : '') : ''}.`]); }
+  body += faqHtml(qrP);
   const url = `${SITE}/pays/${slug(p)}/`;
-  const ld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  const ld = [faqLd(qrP), { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Geolandar', item: SITE + '/' },
     { '@type': 'ListItem', position: 2, name: 'Pays', item: SITE + '/pays/' },
     { '@type': 'ListItem', position: 3, name: n, item: url }] }];
@@ -440,7 +469,7 @@ figure.map{margin:0;position:relative}.pill{position:absolute;top:12px;left:50%;
 .lock{background:#161c30;border:1px dashed #3a4670;border-radius:10px;padding:10px 12px;margin:8px 0;color:var(--mu)}.lock strong{color:var(--tx)}
 .who{display:flex;align-items:center;gap:8px}.erow p{margin:.4em 0;color:var(--mu);font-size:.95rem}
 footer{border-top:1px solid var(--bd);color:var(--mu);font-size:.85rem;text-align:center;padding:18px 16px}
-@media (max-width:600px){h1{font-size:1.5rem}}`;
+@media (max-width:600px){h1{font-size:1.5rem}}.faq details{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px 16px;margin:10px 0}.faq summary{cursor:pointer}.faq p{margin:8px 0 0;color:var(--mu)}`;
 
 /* ── Écriture ── */
 fs.mkdirSync(OUT, { recursive: true });
@@ -532,8 +561,16 @@ function pageElection(e) {
   if (autresPays.length) b += `<section><h2>Autres scrutins ${esc(lieu)}</h2><p class="chips">` + autresPays.map(x => `<a href="${eLien(x)}">${esc(TNOM[x.t] || 'Élection')} ${anneeE(x)}</a>`).join('') + '</p></section>';
   const autres = upcoming(e.r).filter(x => x.p !== p).slice(0, 6);
   if (autres.length) b += `<section><h2>Prochaines élections : ${esc(region)}</h2>` + autres.map(electionRow).join('') + `<p><a class="btn2" href="/elections/${CSLUG[e.r]}/">Calendrier complet ${esc(region)} →</a></p></section>`;
+  const qrE = [], plur = /^Élections/.test(tn);
+  const leScrutin = (plur ? 'les ' : e.t === 'r' ? 'le ' : 'l’') + tn.charAt(0).toLowerCase() + tn.slice(1) + ' ' + y + ' ' + lieu;
+  qrE.push([`Quand ${passe ? (plur ? 'ont eu lieu' : 'a eu lieu') : (plur ? 'ont lieu' : 'a lieu')} ${leScrutin} ?`,
+    `${dateTxt}.` + (!passe && e.cert && e.cert !== 1 ? ' Date indicative : elle sera précisée dès son annonce officielle.' : '')]);
+  if (passe && e.done && e.result && e.result.winner) qrE.push([`Qui a remporté ${leScrutin} ?`, `${e.result.winner}${e.result.party ? ' (' + e.result.party + ')' : ''}.`]);
+  if (L) qrE.push([passe ? `Qui est au pouvoir ${lieu} aujourd’hui ?` : `Qui est le dirigeant sortant ${lieu} ?`, `${L.n} (${L.t}${L.p ? ', ' + L.p : ''}).`]);
+  qrE.push([`Où suivre les résultats ?`, `Sur cette page, mise à jour chaque nuit, et sur le globe interactif de Geolandar.${SRC[p] ? ' Les résultats officiels sont publiés par ' + SRC[p].n + '.' : ''}`]);
+  b += faqHtml(qrE);
   b += `<section class="cta"><h2>Suivre toutes les élections du monde</h2><p>Globe interactif, calendrier mondial, dirigeants et institutions de 196 pays, mis à jour chaque jour.</p><a class="btn" href="/">Ouvrir Geolandar</a></section>`;
-  const ld = [{ '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  const ld = [faqLd(qrE), { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Geolandar', item: SITE + '/' },
       { '@type': 'ListItem', position: 2, name: 'Élections', item: SITE + '/elections/' },
       { '@type': 'ListItem', position: 3, name: `${tn} ${y} ${lieu}`, item: url }] }];
@@ -558,8 +595,21 @@ console.log(EPAGES.length + ' page(s) d’élection générée(s)');
 /* Sitemap (uniquement avec --sitemap) */
 if (args.includes('--sitemap')) {
   const iso = today.toISOString().slice(0, 10);
+  const crypto = require('crypto');
+  const LMF = path.join(ROOT, 'data', 'lastmod.json');
+  let LM = {}; try { LM = JSON.parse(fs.readFileSync(LMF, 'utf8')); } catch (e) {}
+  const fichier = u => path.join(ROOT, u.replace(SITE + '/', ''), 'index.html');
+  /* Empreinte du contenu, sans le compte à rebours (J−n) qui change chaque jour */
+  const empreinte = u => { try { return crypto.createHash('sha1').update(fs.readFileSync(fichier(u), 'utf8').replace(/<strong>J−\d+<\/strong>[^<]*/g, '').replace(/\d+ jours?/g, '')).digest('hex').slice(0, 16); } catch (e) { return ''; } };
+  const changees = [];
+  const lastmod = u => { const h = empreinte(u); if (!LM[u] || LM[u].h !== h) { LM[u] = { h, d: iso }; changees.push(u); } return LM[u].d; };
   const urls = [[SITE + '/', '1.0', 'daily'], [SITE + '/pays/', '0.8', 'daily'], [SITE + '/elections/', '0.8', 'daily'], ...Object.keys(REGION).filter(r => upcoming(r).length).map(r => [`${SITE}/elections/${CSLUG[r]}/`, '0.8', 'daily']), ...done.map(c => [`${SITE}/pays/${slug(c.p)}/`, '0.7', 'weekly']), ...EPAGES.map(e => [`${SITE}/elections/${eslug(e)}/`, (e.done || isPast(e)) ? '0.6' : '0.9', 'daily'])];
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    urls.map(([u, pr, f]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${iso}</lastmod>\n    <changefreq>${f}</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n') + '\n</urlset>\n');
+    urls.map(([u, pr, f]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${lastmod(u)}</lastmod>\n    <changefreq>${f}</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n') + '\n</urlset>\n');
+  const garder = new Set(urls.map(x => x[0])); Object.keys(LM).forEach(u => { if (!garder.has(u)) delete LM[u]; });
+  fs.writeFileSync(LMF, JSON.stringify(LM, null, 0));
+  /* Pages nouvelles ou modifiées : envoyées à Bing et Yandex (IndexNow) par le workflow */
+  fs.writeFileSync(path.join(ROOT, 'data', 'indexnow_urls.txt'), changees.join('\n') + (changees.length ? '\n' : ''));
+  console.log('Sitemap : ' + urls.length + ' adresses, ' + changees.length + ' nouvelle(s) ou modifiée(s)');
 }
 console.log(`${done.length} page(s) générée(s) dans pays/ : ${done.map(c => slug(c.p)).join(', ')}`);
