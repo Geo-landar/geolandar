@@ -1237,7 +1237,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/slovenie-presidentielle-2027-09/</loc>
+    <loc>https://geolandar.fr/elections/slovenie-presidentielle-2027/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -1411,7 +1411,7 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/kenya-presidentielle-2027-08/</loc>
+    <loc>https://geolandar.fr/elections/kenya-presidentielle-2027/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -1507,25 +1507,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/equateur-legislatives-2025-00/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/trinidad-tobago-legislatives-2025-00/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://geolandar.fr/elections/bolivie-legislatives-2025/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/comores-legislatives-2025-00/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -1549,25 +1531,7 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/cameroun-legislatives-2025/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://geolandar.fr/elections/niger-legislatives-2025/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/venezuela-legislatives-2025-00/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/togo-presidentielle-2025-00/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -1585,7 +1549,7 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/comores-legislatives-2025-01/</loc>
+    <loc>https://geolandar.fr/elections/comores-legislatives-2025/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -1595,12 +1559,6 @@
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/nigeria-legislatives-2027-00/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://geolandar.fr/elections/bahrein-legislatives-2026/</loc>
@@ -1621,12 +1579,6 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/inde-legislatives-2027/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://geolandar.fr/elections/nicaragua-presidentielle-2027/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
@@ -1634,12 +1586,6 @@
   </url>
   <url>
     <loc>https://geolandar.fr/elections/malte-legislatives-2027/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/serbie-presidentielle-2027/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -1657,18 +1603,6 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/kenya-presidentielle-2027-00/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/slovenie-presidentielle-2027-00/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://geolandar.fr/elections/grece-presidentielle-2025/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
@@ -1681,7 +1615,7 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/equateur-legislatives-2025-02/</loc>
+    <loc>https://geolandar.fr/elections/equateur-legislatives-2025/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -1718,12 +1652,6 @@
   </url>
   <url>
     <loc>https://geolandar.fr/elections/timor-oriental-presidentielle-2027/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/mongolie-presidentielle-2027-00/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -1783,12 +1711,6 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/allemagne-legislatives-2028/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://geolandar.fr/elections/paraguay-legislatives-2028/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
@@ -1802,12 +1724,6 @@
   </url>
   <url>
     <loc>https://geolandar.fr/elections/syrie-presidentielle-2028/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/hongrie-presidentielle-2028/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -1927,12 +1843,6 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/barbade-legislatives-2027/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://geolandar.fr/elections/papouasie-ng-legislatives-2027/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
@@ -2029,13 +1939,7 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/nigeria-legislatives-2027-01/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/honduras-legislatives-2025-00/</loc>
+    <loc>https://geolandar.fr/elections/nigeria-legislatives-2027/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
@@ -2053,7 +1957,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/trinidad-tobago-legislatives-2025-04/</loc>
+    <loc>https://geolandar.fr/elections/trinidad-tobago-legislatives-2025/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -2071,7 +1975,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/togo-presidentielle-2025-05/</loc>
+    <loc>https://geolandar.fr/elections/togo-presidentielle-2025/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -2081,18 +1985,6 @@
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/autriche-legislatives-2027/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://geolandar.fr/elections/etats-unis-legislatives-2027/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
   </url>
   <url>
     <loc>https://geolandar.fr/elections/coree-du-sud-presidentielle-2025/</loc>
@@ -2125,7 +2017,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/venezuela-legislatives-2025-05/</loc>
+    <loc>https://geolandar.fr/elections/venezuela-legislatives-2025/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -2335,7 +2227,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/honduras-legislatives-2025-11/</loc>
+    <loc>https://geolandar.fr/elections/honduras-legislatives-2025/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
@@ -2419,7 +2311,7 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/mongolie-presidentielle-2027-02/</loc>
+    <loc>https://geolandar.fr/elections/mongolie-presidentielle-2027/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
