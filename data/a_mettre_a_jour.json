@@ -1,23 +1,23 @@
 {
- "genere_le": "2026-12-20 05:59",
+ "genere_le": "2026-12-21 06:57",
  "chambres": [
-  {
-   "pays": "Guinee",
-   "chambre": "Assemblée nationale",
-   "election": "2026-12-20",
-   "jours": 0
-  },
   {
    "pays": "Dominique",
    "chambre": "Chambre d'assemblée (élus)",
    "election": "2026-12-16",
-   "jours": 4
+   "jours": 5
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 21
+   "jours": 22
+  },
+  {
+   "pays": "Guinee",
+   "chambre": "Assemblée nationale",
+   "election": "2026-12-20",
+   "jours": 1
   }
  ],
  "dirigeants_regionaux": [
@@ -126,7 +126,5 @@
   "Vanuatu (2025-01-16)",
   "Venezuela (2025-05-25)"
  ],
- "dirigeants_nationaux": [
-  "Serbie : affiché — ; Wikipédia (fr) Ana Brnabić depuis le 2026-09-28 — non confirmé par une 2e source"
- ]
+ "dirigeants_nationaux": []
 }
