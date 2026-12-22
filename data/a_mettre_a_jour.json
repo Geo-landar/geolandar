@@ -1,23 +1,23 @@
 {
- "genere_le": "2026-12-21 06:57",
+ "genere_le": "2026-12-22 07:22",
  "chambres": [
   {
    "pays": "Dominique",
    "chambre": "Chambre d'assemblée (élus)",
    "election": "2026-12-16",
-   "jours": 5
+   "jours": 6
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 22
+   "jours": 23
   },
   {
    "pays": "Guinee",
    "chambre": "Assemblée nationale",
    "election": "2026-12-20",
-   "jours": 1
+   "jours": 2
   }
  ],
  "dirigeants_regionaux": [
@@ -35,6 +35,7 @@
   "Bresil / Espírito Santo : site 'Lorenzo Pazolini', proposé 'Ricardo Ferraço' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Rio de Janeiro : site 'Douglas Ruas', proposé 'Ricardo Couto' (liste Wikipédia, article Wikipédia ; sans date)",
   "Ethiopie / Dire Dawa : site 'Abdullahi Aden', proposé 'Kedir Juhar' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
+  "Russie / Murmansk Oblast : site 'Andrey Chibis', proposé 'Dmitry Panychev' (liste Wikipédia, article Wikipédia ; sans date)",
   "Suede / Östergötland : site 'Marie Morell', proposé 'Carl Fredrik Graf' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Blekinge : site 'Robert Lindén', proposé 'Ulrica Messing' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Skåne : site 'Carl Johan Sonesson', proposé 'Peter Danielsson' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
@@ -108,6 +109,7 @@
   "Singapour (2025-05-03)",
   "Singapour (2025-07-31)",
   "Singapour (2025-11-23)",
+  "Soudan du Sud (2026-12-22)",
   "Sri Lanka (2026-08-31)",
   "Suisse (2025-12-10)",
   "Suisse (2026-12-09)",
