@@ -2179,12 +2179,6 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/pays-bas-legislatives-2025/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://geolandar.fr/elections/nauru-presidentielle-2025/</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>daily</changefreq>
@@ -2193,6 +2187,12 @@
   <url>
     <loc>https://geolandar.fr/elections/cote-d-ivoire-presidentielle-2025/</loc>
     <lastmod>2026-12-23</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://geolandar.fr/elections/pays-bas-legislatives-2025/</loc>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.6</priority>
   </url>
@@ -2305,12 +2305,6 @@
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://geolandar.fr/elections/bulgarie-presidentielle-2026/</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-  </url>
-  <url>
     <loc>https://geolandar.fr/elections/canada-legislatives-2029/</loc>
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
@@ -2321,6 +2315,12 @@
     <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://geolandar.fr/elections/bulgarie-presidentielle-2026/</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://geolandar.fr/elections/kirghizstan-presidentielle-2027/</loc>
