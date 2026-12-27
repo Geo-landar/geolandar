@@ -527,6 +527,40 @@ Object.keys(REGION).forEach(r => {
 eh += `</p>` + FOOT;
 fs.writeFileSync(path.join(EDIR, 'index.html'), eh);
 
+/* Pages « Élections <année> dans le monde » (année en cours et suivante) */
+const ANNEES = [y0, y0 + 1];
+function pageAnnee(an) {
+  const L = E.filter(x => anneeE(x) === String(an) && PAYS_SITE.has(x.p) && ePage(x)).sort((a, z) => (a.d || '').localeCompare(z.d || ''));
+  const passees = L.filter(x => x.done || isPast(x)), avenir = L.filter(x => !(x.done || isPast(x)));
+  const nb = t => L.filter(x => x.t === t).length;
+  const title = `Élections ${an} dans le monde : le calendrier complet | Geolandar`;
+  const desc = `Les ${L.length} élections nationales de ${an} dans le monde, mois par mois : ${nb('p')} présidentielles, ${nb('l')} législatives, référendums… Dates, enjeux et résultats.`;
+  const url = `${SITE}/elections/${an}/`;
+  let b = `<nav class="crumb"><a href="/">Geolandar</a> › <a href="/elections/">Élections</a> › ${an}</nav><h1>Élections ${an} dans le monde</h1>`;
+  const detail = [['p', 'présidentielle'], ['l', 'législatives'], ['s', 'sénatoriales'], ['r', 'référendum'], ['m', 'locales']].filter(([t]) => nb(t)).map(([t, w]) => nb(t) + ' ' + (t === 'p' && nb(t) > 1 ? 'présidentielles' : t === 'r' && nb(t) > 1 ? 'référendums' : w)).join(', ');
+  b += `<p><strong>${L.length} élections nationales</strong> sont recensées en ${an}${detail ? ' : ' + detail : ''}. ${an === y0 ? passees.length + ' ont déjà eu lieu, ' + avenir.length + ' sont à venir. ' : ''}Le calendrier est mis à jour chaque nuit.</p>`;
+  const majeures = L.filter(x => x.t === 'p');
+  if (majeures.length) b += `<section><h2>Les élections présidentielles de ${an}</h2><p class="chips">` + majeures.map(x => `<a href="${eLien(x)}">${esc(nom(x.p))} · ${esc(fmtDate(x.d, x.cert))}</a>`).join('') + '</p></section>';
+  for (let m = 0; m < 12; m++) {
+    const mm = String(m + 1).padStart(2, '0');
+    const lm = L.filter(x => (x.d || '').slice(5, 7) === mm);
+    if (!lm.length) continue;
+    b += `<section><h2>${MOIS[m].charAt(0).toUpperCase() + MOIS[m].slice(1)} ${an} (${lm.length})</h2>` + lm.map(electionRow).join('') + '</section>';
+  }
+  const sansMois = L.filter(x => !/^\d{4}-(0[1-9]|1[0-2])/.test(x.d || ''));
+  if (sansMois.length) b += `<section><h2>Date à préciser</h2>` + sansMois.map(electionRow).join('') + '</section>';
+  const qr = [[`Combien d’élections ont lieu en ${an} dans le monde ?`, `Geolandar recense ${L.length} élections nationales en ${an} (${nb('p')} présidentielles et ${nb('l')} législatives notamment), sans compter les élections régionales et locales.`]];
+  if (majeures.length) qr.push([`Quels pays élisent leur président en ${an} ?`, majeures.map(x => nom(x.p)).join(', ') + '.']);
+  qr.push([`Le calendrier est-il à jour ?`, `Oui : il est vérifié chaque nuit à partir de plusieurs sources (Wikidata, Wikipédia, autorités électorales). Une date indiquée « à confirmer » est précisée dès son annonce officielle.`]);
+  b += faqHtml(qr);
+  b += `<section class="cta"><h2>Voir ces élections sur le globe</h2><p>Globe interactif, dirigeants et institutions de 196 pays.</p><a class="btn" href="/">Ouvrir Geolandar</a></section>`;
+  const ld = [faqLd(qr), { '@context': 'https://schema.org', '@type': 'ItemList', name: `Élections ${an} dans le monde`, numberOfItems: L.length,
+    itemListElement: L.slice(0, 100).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + eLien(x), name: `${TNOM[x.t] || 'Élection'} ${an} ${enPays(x.p)}` })) }];
+  return HEAD(title, desc, url).replace('</head>', `<script type="application/ld+json">${JSON.stringify(ld)}</script></head>`) + b + FOOT;
+}
+ANNEES.forEach(an => { const dir = path.join(EDIR, String(an)); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), pageAnnee(an)); });
+fs.writeFileSync(path.join(EDIR, 'index.html'), eh.replace('</h1><p class="chips">', `</h1><p class="chips">` + ANNEES.map(an => `<a href="/elections/${an}/">📅 Élections ${an}</a>`).join('')));
+
 /* Pages par élection */
 const MOISN = d => isoOk(d) ? new Date(d + 'T00:00:00') : null;
 function pageElection(e) {
@@ -560,6 +594,14 @@ function pageElection(e) {
   b += `<section><h2>${esc(n)} en bref</h2><p>Régime : <strong>${esc(regime || 'non précisé')}</strong>${c.pop ? ` · Population : <strong>${esc(c.pop)}</strong>` : ''}.</p>`;
   if (wanted.has(p)) b += `<p><a class="btn2" href="/pays/${slug(p)}/">Fiche complète : ${esc(n)} (institutions, indicateurs) →</a></p>`;
   b += '</section>';
+  const prec = E.filter(x => x.p === p && x.t === e.t && x !== e && x.done && x.result && x.result.winner && (x.d || '') < (e.d || ''))
+    .sort((a, z) => (z.d || '').localeCompare(a.d || ''))[0];
+  if (prec) b += `<section><h2>Le scrutin précédent</h2><p>${esc(TNOM[prec.t] || 'Élection')} ${esc(fmtDate(prec.d, prec.cert))} : victoire de <strong>${esc(prec.result.winner)}</strong>${prec.result.party ? ' (' + esc(prec.result.party) + ')' : ''}.${eLien(prec) ? ` <a href="${eLien(prec)}">Voir ce scrutin →</a>` : ''}</p></section>`;
+  const mois = (e.d || '').slice(0, 7);
+  const memeMois = /^\d{4}-\d{2}$/.test(mois) && !/-00$/.test(mois)
+    ? E.filter(x => x.p !== p && (x.d || '').slice(0, 7) === mois && ePage(x) && PAYS_SITE.has(x.p)).sort((a, z) => (a.d || '').localeCompare(z.d || '')) : [];
+  if (memeMois.length) b += `<section><h2>Le même mois dans le monde (${MOIS[+mois.slice(5, 7) - 1]} ${y})</h2><p class="chips">` + memeMois.slice(0, 12).map(x => `<a href="${eLien(x)}">${esc(nom(x.p))} · ${esc(TNOM[x.t] || 'Élection')}</a>`).join('') + '</p></section>';
+  if (ANNEES.includes(+y)) b += `<p><a class="btn2" href="/elections/${y}/">Toutes les élections de ${y} dans le monde →</a></p>`;
   const autresPays = E.filter(x => x.p === p && x !== e && ePage(x)).sort((a, z) => (a.d || '').localeCompare(z.d || ''));
   if (autresPays.length) b += `<section><h2>Autres scrutins ${esc(lieu)}</h2><p class="chips">` + autresPays.map(x => `<a href="${eLien(x)}">${esc(TNOM[x.t] || 'Élection')} ${anneeE(x)}</a>`).join('') + '</p></section>';
   const autres = upcoming(e.r).filter(x => x.p !== p).slice(0, 6);
@@ -592,8 +634,74 @@ E.filter(e => ePage(e) && PAYS_SITE.has(e.p)).forEach(e => {
   EPAGES.push(e);
 });
 /* Nettoyage : pages d'élections qui n'existent plus (élection déplacée, supprimée) */
-fs.readdirSync(EDIR).forEach(d => { if (!Object.values(CSLUG).includes(d) && d !== 'index.html' && !vusE.has(d)) fs.rmSync(path.join(EDIR, d), { recursive: true, force: true }); });
+fs.readdirSync(EDIR).forEach(d => { if (!Object.values(CSLUG).includes(d) && d !== 'index.html' && !vusE.has(d) && !ANNEES.map(String).includes(d)) fs.rmSync(path.join(EDIR, d), { recursive: true, force: true }); });
 console.log(EPAGES.length + ' page(s) d’élection générée(s)');
+
+/* ── Calendrier à intégrer (iframe) + page d'explication /integrer/ ── */
+const AVENIR = Object.keys(REGION).flatMap(r => upcoming(r)).sort((a, z) => (a.d || '9999').localeCompare(z.d || '9999'));
+const SB_URL = 'https://tmbupyyugedmtmvzadeq.supabase.co', SB_CLE = 'sb_publishable_9uxew0C7pQiixCyKdoFwLw_7j904MMt';
+function attenteHtml(source) {
+  return `<section class="card" id="attente" style="text-align:center"><h2 style="margin-top:0">🔔 Être prévenu du lancement</h2>
+<p>Les formules intermédiaire et complète arrivent bientôt (élections régionales, composition des parlements, alertes par e-mail, conflits dans le monde…). Laissez votre adresse : nous vous écrirons une seule fois, le jour de l’ouverture.</p>
+<form onsubmit="return inscrireAttente(event)" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><input id="attMail" type="email" required maxlength="200" autocomplete="email" placeholder="Votre adresse e-mail" style="flex:1;min-width:220px;max-width:320px;padding:10px 12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)"><button class="btn" type="submit" style="border:0;cursor:pointer">Me prévenir</button></form>
+<p id="attMsg" style="min-height:1em"></p><p style="font-size:.75rem;color:var(--mu)">Votre adresse sert uniquement à ce message, puis elle est supprimée. Voir la politique de confidentialité sur la page d’accueil.</p></section>
+<script>function inscrireAttente(ev){ev.preventDefault();var m=document.getElementById('attMail'),o=document.getElementById('attMsg'),e=(m.value||'').trim();
+if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(e)){o.textContent='Adresse e-mail invalide.';return false;}o.textContent='Envoi…';
+var u=location.search.match(/[?&]utm_source=([\\w-]+)/);
+fetch('${SB_URL}/rest/v1/rpc/inscrire_attente',{method:'POST',headers:{apikey:'${SB_CLE}',Authorization:'Bearer ${SB_CLE}','Content-Type':'application/json'},body:JSON.stringify({e:e,f:'les deux',s:'${source}'+(u?':'+u[1]:'')})})
+.then(function(r){return r.ok?r.json():Promise.reject();}).then(function(ok){o.textContent=ok?'✅ Merci ! Vous serez prévenu(e) dès l’ouverture.':'Adresse e-mail invalide.';if(ok)m.value='';})
+.catch(function(){o.textContent='Inscription indisponible pour le moment. Écrivez à contact@geolandar.fr.';});return false;}</script>`;
+}
+{
+  const WDIR = path.join(ROOT, 'widget', 'calendrier'); fs.mkdirSync(WDIR, { recursive: true });
+  const data = AVENIR.filter(e => PAYS_SITE.has(e.p)).slice(0, 60).map(e => ({
+    d: fmtDate(e.d, e.cert), p: nom(e.p), t: TYPEF[e.t] || 'Scrutin', r: CSLUG[e.r] || '',
+    f: ISOC[e.p] && FLAG[ISOC[e.p]] ? `${SITE}/flags/${ISOC[e.p]}.png` : '',
+    u: SITE + (eLien(e) || (wanted.has(e.p) ? `/pays/${slug(e.p)}/` : '/')) }));
+  fs.writeFileSync(path.join(WDIR, 'index.html'), `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Prochaines élections dans le monde — Geolandar</title>
+<style>:root{--bg:#0a0e1a;--cd:#121828;--bd:#232c45;--tx:#eceff6;--mu:#8e98b3;--a:#f97316;--a1:#3b82f6}
+.clair{--bg:#ffffff;--cd:#f5f7fb;--bd:#e3e7ef;--tx:#111827;--mu:#5b6475;--a1:#2563eb}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.w{padding:12px}h1{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:6px}h1 b{background:linear-gradient(90deg,var(--a),var(--a1));-webkit-background-clip:text;background-clip:text;color:transparent}
+a.l{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;background:var(--cd);border:1px solid var(--bd);border-radius:10px;color:var(--tx);text-decoration:none}a.l:hover{border-color:var(--a1)}
+a.l img{width:26px;height:19px;border-radius:3px;object-fit:cover;flex:none}.n{font-weight:700}.t{color:var(--mu);font-size:12px}.d{margin-left:auto;white-space:nowrap;color:var(--a);font-weight:700;font-size:12px}
+.pied{font-size:11px;color:var(--mu);margin-top:8px;text-align:right}.pied a{color:var(--a1)}</style>${GC}</head>
+<body><div class="w"><h1>🗳️ <span>Prochaines élections dans le monde</span></h1><div id="l"></div>
+<div class="pied">Calendrier mis à jour chaque jour par <a href="${SITE}/" target="_blank" rel="noopener">Geolandar</a></div></div>
+<script>var D=${JSON.stringify(data)};
+var q=new URLSearchParams(location.search),n=Math.max(3,Math.min(20,+q.get('n')||8)),r=q.get('region')||'';
+if(q.get('theme')==='clair')document.body.className='clair';
+var es=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});};
+document.getElementById('l').innerHTML=D.filter(function(e){return !r||e.r===r;}).slice(0,n).map(function(e){
+return '<a class="l" href="'+e.u+'?utm_source=widget" target="_blank" rel="noopener">'+(e.f?'<img src="'+e.f+'" alt="">':'')+'<span><span class="n">'+es(e.p)+'</span><br><span class="t">'+es(e.t)+'</span></span><span class="d">'+es(e.d)+'</span></a>';}).join('')||'<p>Aucune élection à venir.</p>';
+</script></body></html>\n`);
+
+  const IDIR = path.join(ROOT, 'integrer'); fs.mkdirSync(IDIR, { recursive: true });
+  const code = `<iframe src="${SITE}/widget/calendrier/?n=8" width="100%" height="602" style="border:0;border-radius:12px;max-width:480px" loading="lazy" title="Prochaines élections dans le monde — Geolandar"></iframe>\n<p style="font-size:12px;margin:4px 0"><a href="${SITE}/elections/">Calendrier des élections dans le monde</a> — Geolandar</p>`;
+  let b = `<nav class="crumb"><a href="/">Geolandar</a> › Calendrier à intégrer</nav><h1>Le calendrier des élections, sur votre site</h1>
+<p>Professeurs, associations, blogs, médias : affichez gratuitement les prochaines élections dans le monde sur votre site ou votre ENT. Le calendrier se met à jour tout seul chaque jour, sans rien à faire de votre côté.</p>
+<section class="card"><h2 style="margin-top:0">1. Choisissez l’affichage</h2>
+<p><label>Région : <select id="oR"><option value="">Monde entier</option>${Object.keys(REGION).map(r => `<option value="${CSLUG[r]}">${REGION[r]}</option>`).join('')}</select></label>
+ <label style="margin-left:10px">Nombre : <select id="oN"><option>5</option><option selected>8</option><option>12</option><option>20</option></select></label>
+ <label style="margin-left:10px">Thème : <select id="oT"><option value="">Sombre</option><option value="clair">Clair</option></select></label></p>
+<h2>2. Copiez ce code dans votre page</h2><textarea id="code" readonly rows="5" style="width:100%;font:12px monospace;padding:10px;border-radius:10px;background:var(--bg);color:var(--tx);border:1px solid var(--bd)">${esc(code)}</textarea>
+<p><button class="btn" style="border:0;cursor:pointer" onclick="var t=document.getElementById('code');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){this.textContent='✅ Copié'}.bind(this)).catch(function(){document.execCommand('copy')});">Copier le code</button></p></section>
+<section><h2>Aperçu</h2><iframe id="ap" src="/widget/calendrier/?n=8" width="100%" height="602" style="border:0;border-radius:12px;max-width:480px" title="Aperçu du calendrier"></iframe></section>
+<section><h2>Conditions</h2><p>Gratuit, sans publicité ni cookie. Merci de laisser le lien « Calendrier des élections dans le monde — Geolandar » sous le calendrier. Une question ou un besoin particulier (établissement scolaire, média) : <a href="mailto:contact@geolandar.fr">contact@geolandar.fr</a>.</p></section>
+<script>function maj(){var r=document.getElementById('oR').value,n=document.getElementById('oN').value,t=document.getElementById('oT').value;
+var q='?n='+n+(r?'&region='+r:'')+(t?'&theme='+t:''),h=Math.round(90+n*64);
+document.getElementById('ap').src='/widget/calendrier/'+q;document.getElementById('ap').height=h;
+document.getElementById('code').value='<iframe src="${SITE}/widget/calendrier/'+q+'" width="100%" height="'+h+'" style="border:0;border-radius:12px;max-width:480px" loading="lazy" title="Prochaines élections dans le monde — Geolandar"></iframe>\\n<p style="font-size:12px;margin:4px 0"><a href="${SITE}/elections/">Calendrier des élections dans le monde</a> — Geolandar</p>';}
+['oR','oN','oT'].forEach(function(i){document.getElementById(i).onchange=maj;});</script>`;
+  fs.writeFileSync(path.join(IDIR, 'index.html'), HEAD('Calendrier des élections à intégrer sur votre site (gratuit) | Geolandar', 'Affichez gratuitement les prochaines élections dans le monde sur votre site, votre blog ou votre ENT : un calendrier à copier-coller, mis à jour chaque jour.', SITE + '/integrer/') + b + FOOT);
+
+  /* Page d'arrivée depuis Instagram (lien de la bio) : non indexée */
+  const GDIR = path.join(ROOT, 'instagram'); fs.mkdirSync(GDIR, { recursive: true });
+  let g = `<h1>Bienvenue sur Geolandar 👋</h1><p>Vous venez d’Instagram ? Ici, toutes les élections du monde, les dirigeants et les institutions de 196 pays, mis à jour chaque jour.</p>
+<p class="chips"><a href="/">🌍 Ouvrir le globe</a><a href="/elections/${y0 + 1}/">📅 Élections ${y0 + 1}</a><a href="/elections/">🗳️ Calendrier par continent</a><a href="/pays/">🏳️ Tous les pays</a></p>
+<section><h2>Les prochaines élections</h2>` + AVENIR.filter(e => PAYS_SITE.has(e.p)).slice(0, 6).map(electionRow).join('') + `</section>` + attenteHtml('instagram');
+  fs.writeFileSync(path.join(GDIR, 'index.html'), HEAD('Geolandar — toutes les élections du monde', 'Les prochaines élections dans le monde, les dirigeants et les institutions de 196 pays.', SITE + '/instagram/').replace('</head>', '<meta name="robots" content="noindex"></head>') + g + FOOT);
+}
 
 /* Sitemap (uniquement avec --sitemap) */
 if (args.includes('--sitemap')) {
@@ -606,7 +714,7 @@ if (args.includes('--sitemap')) {
   const empreinte = u => { try { return crypto.createHash('sha1').update(fs.readFileSync(fichier(u), 'utf8').replace(/<strong>J−\d+<\/strong>[^<]*/g, '').replace(/\d+ jours?/g, '')).digest('hex').slice(0, 16); } catch (e) { return ''; } };
   const changees = [];
   const lastmod = u => { const h = empreinte(u); if (!LM[u] || LM[u].h !== h) { LM[u] = { h, d: iso }; changees.push(u); } return LM[u].d; };
-  const urls = [[SITE + '/', '1.0', 'daily'], [SITE + '/pays/', '0.8', 'daily'], [SITE + '/elections/', '0.8', 'daily'], ...Object.keys(REGION).filter(r => upcoming(r).length).map(r => [`${SITE}/elections/${CSLUG[r]}/`, '0.8', 'daily']), ...done.map(c => [`${SITE}/pays/${slug(c.p)}/`, '0.7', 'weekly']), ...EPAGES.map(e => [`${SITE}/elections/${eslug(e)}/`, (e.done || isPast(e)) ? '0.6' : '0.9', 'daily'])];
+  const urls = [[SITE + '/', '1.0', 'daily'], [SITE + '/pays/', '0.8', 'daily'], [SITE + '/elections/', '0.8', 'daily'], ...Object.keys(REGION).filter(r => upcoming(r).length).map(r => [`${SITE}/elections/${CSLUG[r]}/`, '0.8', 'daily']), ...done.map(c => [`${SITE}/pays/${slug(c.p)}/`, '0.7', 'weekly']), ...ANNEES.map(an => [`${SITE}/elections/${an}/`, '0.9', 'daily']), [SITE + '/integrer/', '0.6', 'weekly'], ...EPAGES.map(e => [`${SITE}/elections/${eslug(e)}/`, (e.done || isPast(e)) ? '0.6' : '0.9', 'daily'])];
   fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map(([u, pr, f]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${lastmod(u)}</lastmod>\n    <changefreq>${f}</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n') + '\n</urlset>\n');
   const garder = new Set(urls.map(x => x[0])); Object.keys(LM).forEach(u => { if (!garder.has(u)) delete LM[u]; });
