@@ -166,11 +166,14 @@ RESULTATS_CONNUS = {
 # Retirer une ligne dès que Wikidata est à jour.
 # ══════════════════════════════════════
 SUPPRIMEES = {
+    ("France", "2027-04-18"),   # présidentielle avancée aux 11 et 25 avril 2027 (Élysée, 23/12/2026)
     ("Norvege", "2027-09-13"),  # pas de législatives en 2027 (prochaines en 2029) : élections locales mal classées
     ("Haiti", "2026-12-13"),   # reportée : le CEP a annoncé le 29/10/2026 un 1er tour le 18/07/2027
     ("Haiti", "2026-08-30"),   # ancienne date, reportée (même annonce)
 }
 FORCEES = [
+    {"pays": "France", "date": "2027-04-11", "type": "p", "cert": 1, "niveau": "national",
+     "date_tour2": "2027-04-25"},  # Élysée, communiqué du 23/12/2026
     {"pays": "Haiti", "date": "2027-07-18", "type": "p", "cert": 1, "niveau": "national",
      "date_tour2": "2027-10-04"},  # présidentielle et législatives, CEP 29/10/2026
     {"pays": "France", "date": "2026-09-27", "type": "s", "cert": 1, "niveau": "national"},  # sénatoriales (enregistrées « législatives »)

@@ -539,7 +539,7 @@ function pageAnnee(an) {
   let b = `<nav class="crumb"><a href="/">Geolandar</a> › <a href="/elections/">Élections</a> › ${an}</nav><h1>Élections ${an} dans le monde</h1>`;
   const detail = [['p', 'présidentielle'], ['l', 'législatives'], ['s', 'sénatoriales'], ['r', 'référendum'], ['m', 'locales']].filter(([t]) => nb(t)).map(([t, w]) => nb(t) + ' ' + (t === 'p' && nb(t) > 1 ? 'présidentielles' : t === 'r' && nb(t) > 1 ? 'référendums' : w)).join(', ');
   b += `<p><strong>${L.length} élections nationales</strong> sont recensées en ${an}${detail ? ' : ' + detail : ''}. ${an === y0 ? passees.length + ' ont déjà eu lieu, ' + avenir.length + ' sont à venir. ' : ''}Le calendrier est mis à jour chaque nuit.</p>`;
-  const majeures = L.filter(x => x.t === 'p');
+  const majeures = L.filter(x => x.t === 'p').sort((a, z) => (isoOk(a.d) ? 0 : 1) - (isoOk(z.d) ? 0 : 1) || (a.d || '').localeCompare(z.d || ''));
   if (majeures.length) b += `<section><h2>Les élections présidentielles de ${an}</h2><p class="chips">` + majeures.map(x => `<a href="${eLien(x)}">${esc(nom(x.p))} · ${esc(fmtDate(x.d, x.cert))}</a>`).join('') + '</p></section>';
   for (let m = 0; m < 12; m++) {
     const mm = String(m + 1).padStart(2, '0');
