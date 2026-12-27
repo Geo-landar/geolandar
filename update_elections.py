@@ -166,6 +166,7 @@ RESULTATS_CONNUS = {
 # Retirer une ligne dès que Wikidata est à jour.
 # ══════════════════════════════════════
 SUPPRIMEES = {
+    ("Norvege", "2027-09-13"),  # pas de législatives en 2027 (prochaines en 2029) : élections locales mal classées
     ("Haiti", "2026-12-13"),   # reportée : le CEP a annoncé le 29/10/2026 un 1er tour le 18/07/2027
     ("Haiti", "2026-08-30"),   # ancienne date, reportée (même annonce)
 }
@@ -179,6 +180,10 @@ FORCEES = [
 # Résultats erronés déjà enregistrés, corrigés à chaque passage
 RESULTATS_CORRIGES = {
     ("Pays-Bas", "2025-10-29"): ("Rob Jetten", "D66"),   # Wikidata avait renvoyé « 50 Plus »
+    # Midterms du 3/11/2026 (Chambre et Sénat, même date) : Wikidata avait renvoyé
+    # « Pāʻele Kiakona », candidat d'un scrutin local à Hawaï. AP : les démocrates
+    # reprennent la Chambre (Hakeem Jeffries) et le Sénat.
+    ("Etats-Unis", "2026-11-03"): ("Parti démocrate", "Démocrates — majorité à la Chambre et au Sénat"),
 }
 
 def appliquer_corrections_elections():
@@ -193,6 +198,18 @@ def appliquer_corrections_elections():
             if r.data: print(f"  − {pays} ({d}) retirée (élection reportée/annulée)")
         except Exception as ex:
             print(f"  ✗ suppression {pays} {d}: {ex}")
+    # Échéances « date à confirmer » (cert ≥ 2) restées sans résultat plus de 90 jours
+    # après leur date : ce sont des repères approximatifs dépassés (ex. « législatives
+    # juillet 2025 » en Inde), pas de vraies élections. Retirées chaque nuit.
+    try:
+        limite = (date.today() - timedelta(days=90)).isoformat()
+        r = (supabase.table("elections").select("id,pays,date,cert").eq("niveau", "national")
+             .eq("done", False).gte("cert", 2).lt("date", limite).execute())
+        for row in (r.data or []):
+            supabase.table("elections").delete().eq("id", row["id"]).execute()
+            print(f"  − {row['pays']} ({row['date']}) retirée (échéance approximative dépassée, cert {row['cert']})")
+    except Exception as ex:
+        print(f"  ✗ nettoyage des échéances approximatives : {ex}")
     for e in FORCEES:
         try:
             existe = supabase.table("elections").select("id").eq("pays", e["pays"]).eq("date", e["date"]).execute()
