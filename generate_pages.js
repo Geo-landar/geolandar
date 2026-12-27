@@ -15,6 +15,8 @@ const path = require('path');
 
 const ROOT = __dirname;
 const SITE = 'https://geolandar.fr';
+// Statistiques de visites (GoatCounter, sans cookies)
+const GC = '<script data-goatcounter="https://geolandar.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>';
 const OUT = path.join(ROOT, 'pays');           // → https://geolandar.fr/pays/<slug>/
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
@@ -430,6 +432,7 @@ function page(c, hasMap) {
 <meta name="twitter:image" content="${SITE}/og-image.png">
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <style>${CSS}</style>
+${GC}
 </head>
 <body>
 <header><a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28"> Geolandar</a>
@@ -490,7 +493,7 @@ done.forEach(c => (byRegion[c.r] = byRegion[c.r] || []).push(c));
 let hub = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tous les pays : dirigeants, élections et indicateurs | Geolandar</title>
 <meta name="description" content="Liste des pays du monde avec leur dirigeant, leur prochaine élection et leurs indicateurs clés : Europe, Amériques, Afrique, Asie, Océanie.">
-<link rel="canonical" href="${SITE}/pays/"><link rel="icon" type="image/png" href="/favicon.png"><meta property="og:image" content="${SITE}/og-image.png"><style>${CSS}</style></head><body>
+<link rel="canonical" href="${SITE}/pays/"><link rel="icon" type="image/png" href="/favicon.png"><meta property="og:image" content="${SITE}/og-image.png"><style>${CSS}</style>${GC}</head><body>
 <header><a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28"> Geolandar</a><nav><a href="/">Carte et calendrier</a><a href="/elections/">Élections par continent</a><a href="/pays/">Tous les pays</a></nav></header>
 <main><h1>Tous les pays : dirigeants, élections et indicateurs</h1>`;
 Object.keys(REGION).forEach(r => {
@@ -505,7 +508,7 @@ fs.writeFileSync(path.join(OUT, 'index.html'), hub);
 const EDIR = path.join(ROOT, 'elections'); fs.mkdirSync(EDIR, { recursive: true });
 const HEAD = (title, desc, url) => `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}"><link rel="icon" type="image/png" href="/favicon.png">
-<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style></head><body>
+<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style>${GC}</head><body>
 <header><a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28"> Geolandar</a><nav><a href="/">Carte et calendrier</a><a href="/elections/">Élections par continent</a><a href="/pays/">Tous les pays</a></nav></header><main>`;
 const FOOT = `</main><footer>Geolandar · <a href="/">geolandar.fr</a></footer></body></html>\n`;
 const y0 = today.getFullYear(), y1 = horizon.getFullYear();
