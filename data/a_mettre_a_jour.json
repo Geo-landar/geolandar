@@ -1,23 +1,23 @@
 {
- "genere_le": "2026-12-26 07:04",
+ "genere_le": "2026-12-27 06:56",
  "chambres": [
   {
    "pays": "Dominique",
    "chambre": "Chambre d'assemblée (élus)",
    "election": "2026-12-16",
-   "jours": 10
+   "jours": 11
   },
   {
    "pays": "Espagne",
    "chambre": "Congreso de los Diputados",
    "election": "2026-11-29",
-   "jours": 27
+   "jours": 28
   },
   {
    "pays": "Guinee",
    "chambre": "Assemblée nationale",
    "election": "2026-12-20",
-   "jours": 6
+   "jours": 7
   }
  ],
  "dirigeants_regionaux": [
@@ -35,7 +35,6 @@
   "Bresil / Espírito Santo : site 'Lorenzo Pazolini', proposé 'Ricardo Ferraço' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Rio de Janeiro : site 'Douglas Ruas', proposé 'Ricardo Couto' (liste Wikipédia, article Wikipédia ; sans date)",
   "Ethiopie / Dire Dawa : site 'Abdullahi Aden', proposé 'Kedir Juhar' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
-  "Russie / Murmansk Oblast : site 'Andrey Chibis', proposé 'Dmitry Panychev' (liste Wikipédia, article Wikipédia ; sans date)",
   "Suede / Östergötland : site 'Marie Morell', proposé 'Carl Fredrik Graf' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Blekinge : site 'Robert Lindén', proposé 'Ulrica Messing' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Skåne : site 'Carl Johan Sonesson', proposé 'Peter Danielsson' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
@@ -106,6 +105,7 @@
   "Sao Tome-et-Principe (2026-09-27)",
   "Sao Tome-et-Principe (2026-09-30)",
   "Serbie (2026-10-25)",
+  "Serbie (2026-12-27)",
   "Singapour (2025-05-03)",
   "Singapour (2025-07-31)",
   "Singapour (2025-11-23)",
