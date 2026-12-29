@@ -10,6 +10,7 @@
 #  (même format) ; une correction n'est jamais écrasée.
 #  Clé : secret GitHub DEEPL_API_KEY (offre gratuite : 500 000 caractères/mois).
 # ══════════════════════════════════════════════════════════════════
+import html
 import json, os, re, sys, time, requests
 
 ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,6 +37,12 @@ def textes_du_fichier(chemin):
         if re.search(r"[{}<>;=]|function|var |\+|\|\||&&|https?://|\.(js|css|png|json)\b|\":|\",|',|:'", t): continue
         if len(t) > 3000: continue
         res.add(t)
+    # Textes écrits directement dans le HTML (listes des formules, pied de page…), hors scripts et styles
+    corps = re.sub(r"<(script|style)\b.*?</\1>", "", h, flags=re.S | re.I)
+    for m in re.finditer(r">([^<>]{3,400})<", corps):
+        t = html.unescape(re.sub(r"\s+", " ", m.group(1))).strip()
+        if len(t) >= 3 and FRANCAIS.search(t) and not re.search(r"[{}]|https?://", t):
+            res.add(t)
     return res
 
 def textes_supabase():
