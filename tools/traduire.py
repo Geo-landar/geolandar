@@ -16,7 +16,7 @@ ICI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SORTIE = os.path.join(ICI, "data", "traductions_en.json")
 CORRECTIONS = os.path.join(ICI, "data", "corrections_en.json")
 CLE = os.environ.get("DEEPL_API_KEY", "")
-PLAFOND = int(os.environ.get("PLAFOND_CARACTERES", "180000"))   # par nuit, pour rester dans l'offre gratuite
+PLAFOND = 400000   # caractères max par passage (crédit DeepL Developer : 1 million au total)
 SUPA_URL = "https://tmbupyyugedmtmvzadeq.supabase.co/rest/v1/"
 SUPA_KEY = "sb_publishable_9uxew0C7pQiixCyKdoFwLw_7j904MMt"
 
