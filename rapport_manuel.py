@@ -16,6 +16,26 @@ TITRES = {"chambres": "Chambres renouvelées pas encore mises à jour",
           "dirigeants_nationaux": "Dirigeants nationaux : désaccords entre sources",
           "dirigeants_regionaux": "Dirigeants régionaux : changements confirmés mais non appliqués"}
 
+def liste_attente():
+    """Nombre d'inscrits à la liste « Être prévenu du lancement » (chiffres seulement, jamais les adresses :
+    ce fichier est public). Lu par le récapitulatif mensuel du 1er du mois."""
+    import urllib.request
+    url, cle = os.environ.get("SUPABASE_URL", "").rstrip("/"), os.environ.get("SUPABASE_KEY", "")
+    if not url or not cle: return None
+    try:
+        req = urllib.request.Request(f"{url}/rest/v1/liste_attente?select=cree_le,source",
+                                     headers={"apikey": cle, "Authorization": f"Bearer {cle}"})
+        lignes = json.load(urllib.request.urlopen(req, timeout=30))
+    except Exception as e:
+        print(f"  Liste d'attente illisible : {e}"); return None
+    from datetime import timedelta
+    limite = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d")
+    prov = {}
+    for l in lignes:
+        p = (l.get("source") or "site").split(":")[0]; prov[p] = prov.get(p, 0) + 1
+    return {"total": len(lignes), "30_derniers_jours": sum(1 for l in lignes if (l.get("cree_le") or "") >= limite),
+            "par_provenance": prov}
+
 def main():
     rapport = {"genere_le": datetime.now().strftime("%Y-%m-%d %H:%M")}
     for f in glob.glob(os.path.join(ICI, "rapport", "*.json")):
@@ -27,8 +47,12 @@ def main():
     except Exception: pass
     for k in TITRES:                          # section absente cette nuit (script en panne) : on garde la précédente
         if k not in rapport and k in ancien: rapport[k] = ancien[k]
+    la = liste_attente()
+    if la is not None: rapport["liste_attente"] = la
+    elif "liste_attente" in ancien: rapport["liste_attente"] = ancien["liste_attente"]
     json.dump(rapport, open(sortie, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for k, t in TITRES.items(): print(f"  {t} : {len(rapport.get(k, []))}")
+    if la: print(f"  Liste « Être prévenu du lancement » : {la['total']} inscrit(s), dont {la['30_derniers_jours']} ces 30 derniers jours")
 
     # Tickets GitHub (e-mail) : chambres en attente depuis 21 jours ou plus
     jeton, depot = os.environ.get("GITHUB_TOKEN"), os.environ.get("GITHUB_REPOSITORY")
