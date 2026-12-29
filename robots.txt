@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://geolandar.fr/sitemap.xml
+Sitemap: https://geolandar.fr/sitemap-en.xml

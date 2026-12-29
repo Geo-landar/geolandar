@@ -17,7 +17,14 @@ const ROOT = __dirname;
 const SITE = 'https://geolandar.fr';
 // Statistiques de visites (GoatCounter, sans cookies)
 const GC = '<script data-goatcounter="https://geolandar.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>';
-const OUT = path.join(ROOT, 'pays');           // → https://geolandar.fr/pays/<slug>/
+/* Langue : français par défaut ; --en produit la version anglaise sous /en/ (mêmes adresses, préfixées) */
+const EN = process.argv.includes('--en');
+const LP = EN ? '/en' : '';                      // préfixe des liens internes
+const OUTROOT = EN ? path.join(ROOT, 'en') : ROOT;
+const T = (fr, en) => EN ? en : fr;
+/* En anglais, pas d'espace avant les deux-points (« Capital: Brasília ») */
+if (EN) { const _ecrire = fs.writeFileSync; fs.writeFileSync = (f, d, ...r) => _ecrire(f, /\.html$/.test(f) && typeof d === 'string' ? d.replace(/ : /g, ': ') : d, ...r); }
+const OUT = path.join(OUTROOT, 'pays');          // → https://geolandar.fr[/en]/pays/<slug>/
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 /* ── Extraction d'un littéral JS (tableau/objet) de index.html ── */
@@ -61,17 +68,41 @@ const ACCENTS = { 'Suede': 'Suède', 'Norvege': 'Norvège', 'Slovenie': 'Slovén
   'Jamaique': 'Jamaïque', 'Micronesie': 'Micronésie', 'Mozambique': 'Mozambique', 'Algerie': 'Algérie', 'Guinee': 'Guinée',
   'Guinee equatoriale': 'Guinée équatoriale', 'Guinee-Bissau': 'Guinée-Bissau', 'Rep. dominicaine': 'République dominicaine',
   'Rep. du Congo': 'République du Congo', 'RD Congo': 'RD Congo', 'Centrafrique': 'Centrafrique', 'Mauritanie': 'Mauritanie' };
-const nom = p => ACCENTS[p] || p;
-const REGION = { EU: 'Europe', AM: 'Amériques', AF: 'Afrique', AS: 'Asie', OC: 'Océanie' };
-const TYPE = { p: 'présidentielle', l: 'législative', s: 'sénatoriale', m: 'municipale ou régionale', r: 'référendum' };
-const TYPEF = { p: 'Élection présidentielle', l: 'Élections législatives', s: 'Élections sénatoriales', m: 'Élections municipales ou régionales', r: 'Référendum' };
-const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+/* Dictionnaire français → anglais (data/traductions_en.json, rempli chaque nuit par tools/traduire.py) */
+let DICO = {};
+if (EN) {
+  try { DICO = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'traductions_en.json'), 'utf8')); } catch (e) {}
+  try { Object.assign(DICO, JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'corrections_en.json'), 'utf8'))); } catch (e) {}
+  ic.registerLocale(require('i18n-iso-countries/langs/en.json'));
+}
+const MANQUANTS = new Set();
+const SEP = /( — | · | – | : |, | \/ )/;
+function tr(v) {           /* texte des données : traduit en anglais si connu, sinon laissé tel quel (et noté) */
+  if (!EN || v == null || v === '') return v;
+  const k = String(v).trim(); if (DICO[k]) return DICO[k];
+  if (SEP.test(k)) { let vu = false; const o = k.split(SEP).map(x => { const t = DICO[x.trim()]; if (t) { vu = true; return x.replace(x.trim(), t); } return x; }).join(''); if (vu) return o; }
+  if (/[a-zà-ÿ]{3}/i.test(k)) MANQUANTS.add(k);
+  return v;
+}
+const nomFR = p => ACCENTS[p] || p;
+const nom = p => {
+  if (!EN) return nomFR(p);
+  const d = DICO[nomFR(p)] || DICO[p]; if (d && d !== nomFR(p)) return d;
+  const iso = ISOC[p]; const g = iso && ic.getName(iso.toUpperCase(), 'en', { select: 'official' }); return g || nomFR(p);
+};
+const REGION = EN ? { EU: 'Europe', AM: 'the Americas', AF: 'Africa', AS: 'Asia', OC: 'Oceania' } : { EU: 'Europe', AM: 'Amériques', AF: 'Afrique', AS: 'Asie', OC: 'Océanie' };
+const TYPE = EN ? { p: 'presidential election', l: 'legislative election', s: 'senate election', m: 'local or regional election', r: 'referendum' }
+  : { p: 'présidentielle', l: 'législative', s: 'sénatoriale', m: 'municipale ou régionale', r: 'référendum' };
+const TYPEF = EN ? { p: 'Presidential election', l: 'Legislative election', s: 'Senate election', m: 'Local or regional elections', r: 'Referendum' }
+  : { p: 'Élection présidentielle', l: 'Élections législatives', s: 'Élections sénatoriales', m: 'Élections municipales ou régionales', r: 'Référendum' };
+const MOIS = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  : ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const today = new Date(); today.setHours(0, 0, 0, 0);
 function fmtDate(d, cert) {
-  if (!d || cert === 3) return 'date à confirmer';
+  if (!d || cert === 3) return T('date à confirmer', 'date to be confirmed');
   const [y, m, j] = d.split('-').map(Number);
   if (!m || !j || cert === 2) return m ? MOIS[m - 1] + ' ' + y : String(y);
-  return j + (j === 1 ? 'er ' : ' ') + MOIS[m - 1] + ' ' + y;
+  return j + (j === 1 && !EN ? 'er ' : ' ') + MOIS[m - 1] + ' ' + y;
 }
 const isoOk = d => d && /^\d{4}-\d\d-\d\d$/.test(d) && !d.endsWith('-00');
 const isPast = e => isoOk(e.d) && new Date(e.d + 'T00:00:00') < today;
@@ -194,7 +225,8 @@ const estTypeNational = t => { t = String(t || '').toLowerCase();
 const enCours = e => e.d2 && isoOk(e.d2) && isPast(e) && new Date(e.d2 + 'T00:00:00') >= today;
 /* ── Une page par élection : /elections/<pays>-<type>-<année>/ ── */
 const TSLUG = { p: 'presidentielle', l: 'legislatives', s: 'senatoriales', m: 'locales', r: 'referendum' };
-const TNOM = { p: 'Élection présidentielle', l: 'Élections législatives', s: 'Élections sénatoriales', m: 'Élections locales', r: 'Référendum' };
+const TNOM = EN ? { p: 'Presidential election', l: 'Legislative election', s: 'Senate election', m: 'Local elections', r: 'Referendum' }
+  : { p: 'Élection présidentielle', l: 'Élections législatives', s: 'Élections sénatoriales', m: 'Élections locales', r: 'Référendum' };
 const anneeE = e => (/^\d{4}/.test(e.d || '') ? e.d.slice(0, 4) : '');
 function eslug(e) {
   const y = anneeE(e); if (!y) return '';
@@ -207,10 +239,21 @@ function eslug(e) {
 const AU = new Set(['bresil','japon','canada','mexique','chili','perou','venezuela','paraguay','guatemala','honduras','el-salvador','costa-rica','panama','nigeria','kenya','ghana','maroc','cameroun','senegal','mali','burkina-faso','niger','rwanda','mozambique','zimbabwe','botswana','tchad','soudan','soudan-du-sud','benin','burundi','cap-vert','gabon','liberia','malawi','lesotho','togo','danemark','portugal','luxembourg','montenegro','royaume-uni','kazakhstan','pakistan','bangladesh','vietnam','nepal','sri-lanka','liban','yemen','qatar','koweit','myanmar','cambodge','laos','bhoutan','brunei','kirghizstan','tadjikistan','turkmenistan','guyana','suriname','nicaragua','timor-oriental','vanuatu','tuvalu','belarus','somaliland','zambie-x','vatican','kosovo','salvador']);
 const AUX = new Set(['etats-unis','pays-bas','emirats-arabes','philippines','comores','bahamas','fidji','maldives','seychelles','iles-salomon','iles-marshall','kiribati','tonga','samoa','palau']);
 const A = { 'cuba': 'à Cuba', 'malte': 'à Malte', 'chypre': 'à Chypre', 'singapour': 'à Singapour', 'madagascar': 'à Madagascar', 'maurice': 'à Maurice', 'haiti': 'en Haïti', 'taiwan': 'à Taïwan', 'bahrein': 'à Bahreïn', 'oman': 'à Oman', 'sao-tome-et-principe': 'à Sao Tomé-et-Principe', 'saint-kitts': 'à Saint-Kitts-et-Nevis', 'sainte-lucie': 'à Sainte-Lucie', 'saint-vincent': 'à Saint-Vincent', 'antigua-et-barbuda': 'à Antigua-et-Barbuda', 'barbade': 'à la Barbade', 'grenade': 'à la Grenade', 'dominique': 'à la Dominique', 'jamaique': 'en Jamaïque', 'nauru': 'à Nauru', 'monaco': 'à Monaco', 'djibouti': 'à Djibouti', 'israel': 'en Israël', 'rep-dominicaine': 'en République dominicaine', 'rep-du-congo': 'en République du Congo', 'rd-congo': 'en République démocratique du Congo', 'papouasie-ng': 'en Papouasie-Nouvelle-Guinée', 'trinidad-tobago': 'à Trinité-et-Tobago', 'saint-marin': 'à Saint-Marin', 'liechtenstein': 'au Liechtenstein', 'bosnie': 'en Bosnie-Herzégovine' };
-function enPays(p) { const s = slug(p), n = nom(p); return A[s] || (AU.has(s) ? 'au ' + n : AUX.has(s) ? 'aux ' + n : 'en ' + n); }
+const THE = new Set(['us', 'nl', 'ph', 'ae', 'bs', 'mv', 'km', 'sb', 'mh', 'sc', 'cf', 'do', 'cd', 'cg', 'gb', 'gm', 'va']);
+function enPays(p) {
+  if (EN) return 'in ' + (THE.has(ISOC[p]) ? 'the ' : '') + nom(p);
+  const s = slug(p), n = nom(p); return A[s] || (AU.has(s) ? 'au ' + n : AUX.has(s) ? 'aux ' + n : 'en ' + n);
+}
 const ePage = e => { const y = +anneeE(e); return !!y && y >= today.getFullYear() - 2 && y <= today.getFullYear() + 3; };
-const eLien = e => ePage(e) ? `/elections/${eslug(e)}/` : '';
-const IND = [['pib', 'PIB'], ['cho', 'Chômage'], ['edu', 'Éducation'], ['san', 'Santé'], ['dem', 'Démocratie'], ['cor', 'Anti-corruption']];
+const eLien = e => ePage(e) ? `${LP}/elections/${eslug(e)}/` : '';
+const IND = EN ? [['pib', 'GDP'], ['cho', 'Unemployment'], ['edu', 'Education'], ['san', 'Health'], ['dem', 'Democracy'], ['cor', 'Anti-corruption']]
+  : [['pib', 'PIB'], ['cho', 'Chômage'], ['edu', 'Éducation'], ['san', 'Santé'], ['dem', 'Démocratie'], ['cor', 'Anti-corruption']];
+/* Liens « autre langue » (hreflang) : chaque page française a sa version anglaise sous /en/ */
+const hreflang = url => { const fr = url.replace(SITE + '/en/', SITE + '/'), en = fr.replace(SITE + '/', SITE + '/en/');
+  return `<link rel="alternate" hreflang="fr" href="${fr}"><link rel="alternate" hreflang="en" href="${en}"><link rel="alternate" hreflang="x-default" href="${fr}">`; };
+const ACCUEIL = EN ? '/?lang=en' : '/';
+const autreLangue = url => EN ? `<a href="${url.replace(SITE + '/en/', SITE + '/')}" hreflang="fr" lang="fr">🇫🇷 Français</a>` : `<a href="${url.replace(SITE + '/', SITE + '/en/')}" hreflang="en" lang="en">🇬🇧 English</a>`;
+const entete = url => `<header><a class="brand" href="${LP}/"><img src="/favicon.png" alt="" width="28" height="28"> Geolandar</a><nav><a href="${ACCUEIL}">${T('Carte et calendrier', 'Map and calendar')}</a><a href="${LP}/elections/">${T('Élections par continent', 'Elections by continent')}</a><a href="${LP}/pays/">${T('Tous les pays', 'All countries')}</a>${autreLangue(url)}</nav></header>`;
 const col = s => s >= 75 ? '#10b981' : s >= 50 ? '#eab308' : s >= 30 ? '#f97316' : '#ef4444';
 
 /* ── Sélection des pays à générer ── */
@@ -231,7 +274,7 @@ function writeFlags() {
   fs.mkdirSync(FLAGDIR, { recursive: true });
   for (const [k, b64] of Object.entries(FLAG)) fs.writeFileSync(path.join(FLAGDIR, k + '.png'), Buffer.from(b64, 'base64'));
 }
-const flagImg = (p, w) => ISOC[p] && FLAG[ISOC[p]] ? `<img class="flag" src="/flags/${ISOC[p]}.png" alt="Drapeau : ${esc(nom(p))}" width="${w}" height="${Math.round(w * 0.74)}">` : '';
+const flagImg = (p, w) => ISOC[p] && FLAG[ISOC[p]] ? `<img class="flag" src="/flags/${ISOC[p]}.png" alt="${T('Drapeau', 'Flag')} : ${esc(nom(p))}" width="${w}" height="${Math.round(w * 0.74)}">` : '';
 
 /* ── Carte : globe centré sur le pays + gros plan du pays (SVG statique) ── */
 const F50 = new Map(topojson.feature(TOPO50, TOPO50.objects.countries).features.map(f => [String(f.id), f]));
@@ -320,13 +363,13 @@ function upcoming(r) {
 const firstSentence = s => { const m = (s || '').match(/^.{20,160}?[.!?](\s|$)/); return m ? m[0].trim() : (s || '').slice(0, 150); };
 function electionRow(e) {
   const linked = wanted.has(e.p);
-  const nm = linked ? `<a href="/pays/${slug(e.p)}/">${esc(nom(e.p))}</a>` : esc(nom(e.p));
-  return `<div class="card erow"><div class="ehead"><span class="who">${flagImg(e.p, 24)} <strong>${nm}</strong></span><span class="edate">${esc(fmtDate(e.d, e.cert))}</span></div><div><span class="badge">${esc(TYPEF[e.t] || 'Scrutin')}</span></div>${e.ctx ? `<p>${esc(firstSentence(e.ctx))}</p>` : ''}${eLien(e) ? `<p><a href="${eLien(e)}">Date, enjeux et résultat →</a></p>` : ''}</div>`;
+  const nm = linked ? `<a href="${LP}/pays/${slug(e.p)}/">${esc(nom(e.p))}</a>` : esc(nom(e.p));
+  return `<div class="card erow"><div class="ehead"><span class="who">${flagImg(e.p, 24)} <strong>${nm}</strong></span><span class="edate">${esc(fmtDate(e.d, e.cert))}</span></div><div><span class="badge">${esc(TYPEF[e.t] || T('Scrutin', 'Election'))}</span></div>${e.ctx ? `<p>${esc(firstSentence(tr(e.ctx)))}</p>` : ''}${eLien(e) ? `<p><a href="${eLien(e)}">${T('Date, enjeux et résultat →', 'Date, stakes and result →')}</a></p>` : ''}</div>`;
 }
 
 /* ── Questions fréquentes : texte visible + FAQPage (schema.org) ── */
 function faqHtml(qr) {
-  return `<section class="faq"><h2>Questions fréquentes</h2>` + qr.map(([q, r]) => `<details open><summary><strong>${esc(q)}</strong></summary><p>${esc(r)}</p></details>`).join('') + `</section>`;
+  return `<section class="faq"><h2>${T('Questions fréquentes', 'Frequently asked questions')}</h2>` + qr.map(([q, r]) => `<details open><summary><strong>${esc(q)}</strong></summary><p>${esc(r)}</p></details>`).join('') + `</section>`;
 }
 function faqLd(qr) {
   return { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: qr.map(([q, r]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: r } })) };
@@ -340,87 +383,98 @@ function page(c, hasMap) {
   const nextYear = next.length ? (next[0].d || '').slice(0, 4) : '';
   const first = next[0];
 
+  const Lt = L ? tr(L.t) : '';
   const title = (first
-    ? `${n} : ${TYPE[first.t] ? TYPE[first.t][0].toUpperCase() + TYPE[first.t].slice(1) : 'élection'} ${nextYear}, dirigeant et indicateurs | Geolandar`
-    : `${n} : dirigeant, régime politique et indicateurs | Geolandar`);
+    ? `${n}${T(' : ', ': ')}${TYPE[first.t] ? TYPE[first.t][0].toUpperCase() + TYPE[first.t].slice(1) : T('élection', 'election')} ${nextYear}, ${T('dirigeant et indicateurs', 'leader and key indicators')} | Geolandar`
+    : `${n}${T(' : dirigeant, régime politique et indicateurs', ': leader, political system and key indicators')} | Geolandar`);
   const descParts = [];
-  if (L) descParts.push(`${L.n}, ${L.t.charAt(0).toLowerCase() + L.t.slice(1)}`);
-  if (first) descParts.push(`prochaine élection : ${TYPE[first.t] || 'scrutin'} ${fmtDate(first.d, first.cert)}`);
-  descParts.push('indicateurs économiques, santé, éducation et démocratie');
-  let desc = `${n} : ` + descParts.join(' ; ') + '.';
+  if (L) descParts.push(`${L.n}, ${EN ? Lt : Lt.charAt(0).toLowerCase() + Lt.slice(1)}`);
+  if (first) descParts.push(`${T('prochaine élection : ', 'next election: ')}${TYPE[first.t] || T('scrutin', 'election')} ${fmtDate(first.d, first.cert)}`);
+  descParts.push(T('indicateurs économiques, santé, éducation et démocratie', 'economy, health, education and democracy indicators'));
+  let desc = `${n}${T(' : ', ': ')}` + descParts.join(T(' ; ', '; ')) + '.';
   if (desc.length > 158) desc = desc.slice(0, 155).replace(/[ ,;:]+\S*$/, '') + '…';
 
-  const regime = (c.s || '').replace(/^Rép\./, 'République').replace(/Monarchie const\./, 'Monarchie constitutionnelle');
+  const regime = tr((c.s || '').replace(/^Rép\./, 'République').replace(/Monarchie const\./, 'Monarchie constitutionnelle'));
 
   let body = '';
   /* Présentation */
-  body += `<section><h2>Présentation</h2><p>${esc(n)}${region ? ' — ' + esc(region) : ''}. Régime : <strong>${esc(regime || 'non précisé')}</strong>${c.pop ? ` · Population : <strong>${esc(c.pop)}</strong>` : ''}${I.capital ? ` · Capitale : <strong>${esc(I.capital)}</strong>` : ''}.</p>`;
-  const rows = [['Capitale', I.capital], ['Langue(s)', I.langue], ['Monnaie', I.monnaie], ['Superficie', I.superficie]].filter(r => r[1]);
+  body += `<section><h2>${T('Présentation', 'Overview')}</h2><p>${esc(n)}${region ? ' — ' + esc(region) : ''}. ${T('Régime', 'Political system')} : <strong>${esc(regime || T('non précisé', 'not specified'))}</strong>${c.pop ? ` · Population : <strong>${esc(c.pop)}</strong>` : ''}${I.capital ? ` · ${T('Capitale', 'Capital')} : <strong>${esc(tr(I.capital))}</strong>` : ''}.</p>`;
+  const rows = [[T('Capitale', 'Capital'), tr(I.capital)], [T('Langue(s)', 'Language(s)'), tr(I.langue)], [T('Monnaie', 'Currency'), tr(I.monnaie)], [T('Superficie', 'Area'), I.superficie]].filter(r => r[1]);
   if (rows.length) body += '<dl class="info">' + rows.map(r => `<div><dt>${r[0]}</dt><dd>${esc(r[1])}</dd></div>`).join('') + '</dl>';
   body += '</section>';
   /* Dirigeant */
-  if (L) body += `<section><h2>${esc(n)} — dirigeant actuel</h2><div class="card"><div class="lname">${esc(L.n)}</div><div class="ltitle">${esc(L.t)}${L.p ? ' · ' + esc(L.p) : ''}</div>${L.d ? `<p>${esc(L.d)}</p>` : ''}${L.designe ? `<p><strong>🕓 ${esc(L.designe.designe_nom)}</strong> a été désigné(e) ${esc((L.designe.designe_titre || 'chef du gouvernement').toLowerCase())} : formation du gouvernement en cours. Le dirigeant actuel reste en fonction pour les affaires courantes.</p>` : ''}</div></section>`;
+  if (L) body += `<section><h2>${esc(n)} — ${T('dirigeant actuel', 'current leader')}</h2><div class="card"><div class="lname">${esc(L.n)}</div><div class="ltitle">${esc(Lt)}${L.p ? ' · ' + esc(tr(L.p)) : ''}</div>${L.d ? `<p>${esc(tr(L.d))}</p>` : ''}${L.designe ? (EN
+    ? `<p><strong>🕓 ${esc(L.designe.designe_nom)}</strong> has been designated ${esc(tr(L.designe.designe_titre || 'chef du gouvernement'))}: government formation under way. The current leader remains in office as caretaker.</p>`
+    : `<p><strong>🕓 ${esc(L.designe.designe_nom)}</strong> a été désigné(e) ${esc((L.designe.designe_titre || 'chef du gouvernement').toLowerCase())} : formation du gouvernement en cours. Le dirigeant actuel reste en fonction pour les affaires courantes.</p>`) : ''}</div></section>`;
   /* Élections à venir */
   if (next.length) {
-    body += `<section><h2>${esc(n)} — prochaines élections</h2>`;
+    body += `<section><h2>${esc(n)} — ${T('prochaines élections', 'upcoming elections')}</h2>`;
     next.forEach(e => {
-      body += `<div class="card"><div class="ehead"><span class="badge">${esc(TYPEF[e.t] || 'Scrutin')}</span><span class="edate">${esc(e.d2 ? '1er tour : ' + fmtDate(e.d, e.cert) + ' · 2nd tour : ' + fmtDate(e.d2, 1) : fmtDate(e.d, e.cert))}</span></div>`;
-      if (enCours(e)) body += `<p><strong>Élection en cours :</strong> le 1er tour a eu lieu, le résultat définitif sera connu après le second tour.</p>`;
-      if (e.ctx) body += `<p>${esc(e.ctx)}</p>`;
-      if (e.enjeux && e.enjeux.length) body += '<ul class="enj">' + e.enjeux.map(x => `<li><strong>${esc(x.t)}</strong> — ${esc(x.d)}</li>`).join('') + '</ul>';
-      if (eLien(e)) body += `<p><a href="${eLien(e)}">Tout sur ce scrutin →</a></p>`;
+      body += `<div class="card"><div class="ehead"><span class="badge">${esc(TYPEF[e.t] || T('Scrutin', 'Election'))}</span><span class="edate">${esc(e.d2 ? T('1er tour : ', '1st round: ') + fmtDate(e.d, e.cert) + T(' · 2nd tour : ', ' · 2nd round: ') + fmtDate(e.d2, 1) : fmtDate(e.d, e.cert))}</span></div>`;
+      if (enCours(e)) body += T(`<p><strong>Élection en cours :</strong> le 1er tour a eu lieu, le résultat définitif sera connu après le second tour.</p>`, `<p><strong>Election under way:</strong> the first round has taken place; the final result will be known after the second round.</p>`);
+      if (e.ctx) body += `<p>${esc(tr(e.ctx))}</p>`;
+      if (e.enjeux && e.enjeux.length) body += '<ul class="enj">' + e.enjeux.map(x => `<li><strong>${esc(tr(x.t))}</strong> — ${esc(tr(x.d))}</li>`).join('') + '</ul>';
+      if (eLien(e)) body += `<p><a href="${eLien(e)}">${T('Tout sur ce scrutin →', 'All about this election →')}</a></p>`;
       body += '</div>';
     });
     body += '</section>';
   }
   if (passed.length) {
-    body += `<section><h2>${esc(n)} — dernières élections</h2>`;
+    body += `<section><h2>${esc(n)} — ${T('dernières élections', 'recent elections')}</h2>`;
     passed.slice(-2).reverse().forEach(e => {
-      body += `<div class="card"><div class="ehead"><span class="badge">${esc(TYPEF[e.t] || 'Scrutin')}</span><span class="edate">${esc(fmtDate(e.d, e.cert))}</span></div>`;
-      if (!e.done) body += `<div class="lock"><span aria-hidden="true">🔒</span> <strong>Résultats disponibles très prochainement</strong><br><span>Le scrutin a eu lieu : les résultats seront publiés dès leur validation.</span></div>`;
-      if (e.done && e.result && e.result.winner) body += `<p class="lname">Vainqueur : ${esc(e.result.winner)}${e.result.party ? ' <span class="ltitle">(' + esc(e.result.party) + ')</span>' : ''}</p>`;
-      if (e.done && e.ctx && !e.avantScrutin) body += `<p>${esc(e.ctx)}</p>`;
-      if (e.done && !e.avantScrutin && e.fiabilite && e.fiabilite.txt) body += `<p class="fiab"><strong>Fiabilité du scrutin :</strong> ${esc(e.fiabilite.txt)}${e.fiabilite.src ? ' <em>(sources : ' + esc(e.fiabilite.src) + ')</em>' : ''}</p>`;
-      if (eLien(e)) body += `<p><a href="${eLien(e)}">Tout sur ce scrutin →</a></p>`;
+      body += `<div class="card"><div class="ehead"><span class="badge">${esc(TYPEF[e.t] || T('Scrutin', 'Election'))}</span><span class="edate">${esc(fmtDate(e.d, e.cert))}</span></div>`;
+      if (!e.done) body += T(`<div class="lock"><span aria-hidden="true">🔒</span> <strong>Résultats disponibles très prochainement</strong><br><span>Le scrutin a eu lieu : les résultats seront publiés dès leur validation.</span></div>`, `<div class="lock"><span aria-hidden="true">🔒</span> <strong>Results coming very soon</strong><br><span>The vote has taken place: results will be published once validated.</span></div>`);
+      if (e.done && e.result && e.result.winner) body += `<p class="lname">${T('Vainqueur', 'Winner')} : ${esc(tr(e.result.winner))}${e.result.party ? ' <span class="ltitle">(' + esc(tr(e.result.party)) + ')</span>' : ''}</p>`;
+      if (e.done && e.ctx && !e.avantScrutin) body += `<p>${esc(tr(e.ctx))}</p>`;
+      if (e.done && !e.avantScrutin && e.fiabilite && e.fiabilite.txt) body += `<p class="fiab"><strong>${T('Fiabilité du scrutin', 'Election integrity')} :</strong> ${esc(tr(e.fiabilite.txt))}${e.fiabilite.src ? ' <em>(sources : ' + esc(e.fiabilite.src) + ')</em>' : ''}</p>`;
+      if (eLien(e)) body += `<p><a href="${eLien(e)}">${T('Tout sur ce scrutin →', 'All about this election →')}</a></p>`;
       body += '</div>';
     });
     body += '</section>';
   }
-  if (!els.length) body += `<section><h2>Élections en ${esc(n)}</h2><p>Le calendrier électoral de ${esc(n)} est suivi en continu : dès qu’un scrutin national est annoncé, il apparaît sur cette page. Des élections locales et municipales ont lieu régulièrement dans la plupart des pays.</p><div class="lock"><span aria-hidden="true">🔒</span> <strong>Élections locales et municipales : ${esc(n)}</strong><br><span>Disponible prochainement.</span></div></section>`;
+  if (!els.length) body += EN
+    ? `<section><h2>Elections ${esc(enPays(p))}</h2><p>The electoral calendar of ${esc(n)} is tracked continuously: as soon as a national election is announced, it appears on this page. Local and municipal elections take place regularly in most countries.</p><div class="lock"><span aria-hidden="true">🔒</span> <strong>Local and municipal elections: ${esc(n)}</strong><br><span>Coming soon.</span></div></section>`
+    : `<section><h2>Élections en ${esc(n)}</h2><p>Le calendrier électoral de ${esc(n)} est suivi en continu : dès qu’un scrutin national est annoncé, il apparaît sur cette page. Des élections locales et municipales ont lieu régulièrement dans la plupart des pays.</p><div class="lock"><span aria-hidden="true">🔒</span> <strong>Élections locales et municipales : ${esc(n)}</strong><br><span>Disponible prochainement.</span></div></section>`;
   /* Indicateurs */
-  if (c.i) body += `<section><h2>${esc(n)} — indicateurs clés</h2><div class="grid">` + IND.map(([k, lab]) => {
+  if (c.i) body += `<section><h2>${esc(n)} — ${T('indicateurs clés', 'key indicators')}</h2><div class="grid">` + IND.map(([k, lab]) => {
     const v = c.i[k]; return v ? `<div class="ind"><div class="il">${lab}</div><div class="iv" style="color:${col(v.s)}">${esc(v.v)}</div></div>` : '';
   }).join('') + '</div></section>';
   /* Sources */
-  if (SRC[p]) body += `<section><h2>Source officielle</h2><p><a href="${esc(SRC[p].url)}" rel="noopener" target="_blank">${esc(SRC[p].n)}</a></p></section>`;
+  if (SRC[p]) body += `<section><h2>${T('Source officielle', 'Official source')}</h2><p><a href="${esc(SRC[p].url)}" rel="noopener" target="_blank">${esc(SRC[p].n)}</a></p></section>`;
   /* Carte : pays sur le globe + retour vers le globe interactif */
-  if (hasMap) body += `<section><h2>${esc(n)} sur la carte</h2><figure class="map"><a class="pill" href="/">← Retour</a><img src="/pays/${slug(p)}/carte.svg" alt="Carte : ${esc(n)} sur le globe${region ? ' (' + esc(region) + ')' : ''}" width="760" height="560" loading="lazy"><figcaption>${esc(n)}${region ? ' · Région : ' + esc(region) : ''}</figcaption></figure><p><a class="back" href="/">← Retour au globe interactif</a></p></section>`;
+  if (hasMap) body += `<section><h2>${esc(n)} ${T('sur la carte', 'on the map')}</h2><figure class="map"><a class="pill" href="${ACCUEIL}">← ${T('Retour', 'Back')}</a><img src="/pays/${slug(p)}/carte.svg" alt="${T('Carte', 'Map')} : ${esc(n)}${region ? ' (' + esc(region) + ')' : ''}" width="760" height="560" loading="lazy"><figcaption>${esc(n)}${region ? ' · ' + T('Région', 'Region') + ' : ' + esc(region) : ''}</figcaption></figure><p><a class="back" href="${ACCUEIL}">← ${T('Retour au globe interactif', 'Back to the interactive globe')}</a></p></section>`;
   /* Autres élections sur le continent */
   const autres = upcoming(c.r).filter(e => e.p !== p).slice(0, 6);
-  if (autres.length) body += `<section><h2>Autres élections : ${esc(region)}</h2>` + autres.map(electionRow).join('') + `<p><a class="btn2" href="/elections/${CSLUG[c.r]}/">Toutes les élections en ${esc(region)} d’ici 3 ans →</a></p></section>`;
+  if (autres.length) body += `<section><h2>${T('Autres élections', 'Other elections')} : ${esc(region)}</h2>` + autres.map(electionRow).join('') + `<p><a class="btn2" href="${LP}/elections/${CSLUG[c.r]}/">${T(`Toutes les élections en ${esc(region)} d’ici 3 ans →`, `All elections in ${esc(region)} over the next 3 years →`)}</a></p></section>`;
 
   const qrP = [];
   const lieuP = enPays(p);
-  if (L) qrP.push([`Qui est au pouvoir ${lieuP} ?`, `${L.n} (${L.t}${L.p ? ', ' + L.p : ''}). La fiche est vérifiée chaque nuit à partir de plusieurs sources.`]);
-  if (first) qrP.push([`Quelle est la prochaine élection ${lieuP} ?`, `${TNOM[first.t] || 'Scrutin'} : ${fmtDate(first.d, first.cert)}${first.cert && first.cert !== 1 ? ' (date indicative, précisée dès son annonce officielle)' : ''}.`]);
-  else qrP.push([`Quand ont lieu les prochaines élections ${lieuP} ?`, `Aucun scrutin national n’est annoncé pour les trois prochaines années. Le calendrier de Geolandar est mis à jour chaque nuit.`]);
-  const regimeP = (c.s || '').replace(/^Rép\./, 'République').replace(/Monarchie const\./, 'Monarchie constitutionnelle');
-  if (regimeP) qrP.push([`Quel est le régime politique ${lieuP} ?`, `${regimeP}${I.capital ? ', avec pour capitale ' + I.capital : ''}${c.pop ? ' (population : ' + c.pop + ')' : ''}.`]);
-  if (passed.length) { const lp = passed[passed.length - 1]; qrP.push([`Quelle a été la dernière élection ${lieuP} ?`, `${TNOM[lp.t] || 'Scrutin'} du ${fmtDate(lp.d, lp.cert)}${lp.done && lp.result && lp.result.winner ? ', remportée par ' + lp.result.winner + (lp.result.party ? ' (' + lp.result.party + ')' : '') : ''}.`]); }
+  if (L) qrP.push(EN ? [`Who is in power ${lieuP}?`, `${L.n} (${Lt}${L.p ? ', ' + tr(L.p) : ''}). This page is checked every night against several sources.`]
+    : [`Qui est au pouvoir ${lieuP} ?`, `${L.n} (${L.t}${L.p ? ', ' + L.p : ''}). La fiche est vérifiée chaque nuit à partir de plusieurs sources.`]);
+  if (first) qrP.push(EN ? [`What is the next election ${lieuP}?`, `${TNOM[first.t] || 'Election'}: ${fmtDate(first.d, first.cert)}${first.cert && first.cert !== 1 ? ' (provisional date, confirmed as soon as it is officially announced)' : ''}.`]
+    : [`Quelle est la prochaine élection ${lieuP} ?`, `${TNOM[first.t] || 'Scrutin'} : ${fmtDate(first.d, first.cert)}${first.cert && first.cert !== 1 ? ' (date indicative, précisée dès son annonce officielle)' : ''}.`]);
+  else qrP.push(EN ? [`When are the next elections ${lieuP}?`, `No national election has been announced for the next three years. The Geolandar calendar is updated every night.`]
+    : [`Quand ont lieu les prochaines élections ${lieuP} ?`, `Aucun scrutin national n’est annoncé pour les trois prochaines années. Le calendrier de Geolandar est mis à jour chaque nuit.`]);
+  const regimeP = regime;
+  if (regimeP) qrP.push(EN ? [`What is the political system ${lieuP}?`, `${regimeP}${I.capital ? ', with ' + tr(I.capital) + ' as its capital' : ''}${c.pop ? ' (population: ' + c.pop + ')' : ''}.`]
+    : [`Quel est le régime politique ${lieuP} ?`, `${regimeP}${I.capital ? ', avec pour capitale ' + I.capital : ''}${c.pop ? ' (population : ' + c.pop + ')' : ''}.`]);
+  if (passed.length) { const lp = passed[passed.length - 1]; qrP.push(EN ? [`What was the last election ${lieuP}?`, `${TNOM[lp.t] || 'Election'} of ${fmtDate(lp.d, lp.cert)}${lp.done && lp.result && lp.result.winner ? ', won by ' + tr(lp.result.winner) + (lp.result.party ? ' (' + tr(lp.result.party) + ')' : '') : ''}.`]
+    : [`Quelle a été la dernière élection ${lieuP} ?`, `${TNOM[lp.t] || 'Scrutin'} du ${fmtDate(lp.d, lp.cert)}${lp.done && lp.result && lp.result.winner ? ', remportée par ' + lp.result.winner + (lp.result.party ? ' (' + lp.result.party + ')' : '') : ''}.`]); }
   body += faqHtml(qrP);
-  const url = `${SITE}/pays/${slug(p)}/`;
+  const url = `${SITE}${LP}/pays/${slug(p)}/`;
   const ld = [faqLd(qrP), { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-    { '@type': 'ListItem', position: 1, name: 'Geolandar', item: SITE + '/' },
-    { '@type': 'ListItem', position: 2, name: 'Pays', item: SITE + '/pays/' },
+    { '@type': 'ListItem', position: 1, name: 'Geolandar', item: SITE + LP + '/' },
+    { '@type': 'ListItem', position: 2, name: T('Pays', 'Countries'), item: SITE + LP + '/pays/' },
     { '@type': 'ListItem', position: 3, name: n, item: url }] }];
   return `<!DOCTYPE html>
-<html lang="fr">
+<html lang="${T('fr', 'en')}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
+${hreflang(url)}
 <link rel="icon" type="image/png" href="/favicon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Geolandar">
@@ -435,15 +489,14 @@ function page(c, hasMap) {
 ${GC}
 </head>
 <body>
-<header><a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28"> Geolandar</a>
-<nav><a href="/">Carte et calendrier</a><a href="/elections/">Élections par continent</a><a href="/pays/">Tous les pays</a></nav></header>
+${entete(url)}
 <main>
-<nav class="crumb" aria-label="Fil d’Ariane"><a href="/">Geolandar</a> › <a href="/pays/">Pays</a> › ${esc(n)}</nav>
-<h1>${flagImg(p, 44)} ${esc(n)} : ${first ? 'élections, ' : ''}dirigeant et indicateurs</h1>
+<nav class="crumb" aria-label="${T('Fil d’Ariane', 'Breadcrumb')}"><a href="${LP}/">Geolandar</a> › <a href="${LP}/pays/">${T('Pays', 'Countries')}</a> › ${esc(n)}</nav>
+<h1>${flagImg(p, 44)} ${esc(n)}${T(' : ', ': ')}${first ? T('élections, ', 'elections, ') : ''}${T('dirigeant et indicateurs', 'leader and key indicators')}</h1>
 ${body}
-<section class="cta"><h2>Explorer ${esc(n)} sur la carte interactive</h2><p>Globe, calendrier mondial des élections, résultats et fiabilité des scrutins dans 196 pays.</p><a class="btn" href="/">Ouvrir Geolandar</a></section>
+<section class="cta"><h2>${T(`Explorer ${esc(n)} sur la carte interactive`, `Explore ${esc(n)} on the interactive map`)}</h2><p>${T('Globe, calendrier mondial des élections, résultats et fiabilité des scrutins dans 196 pays.', 'Globe, world election calendar, results and election integrity in 196 countries.')}</p><a class="btn" href="${ACCUEIL}">${T('Ouvrir Geolandar', 'Open Geolandar')}</a></section>
 </main>
-<footer>Geolandar — Dans un monde de plus en plus complexe et interconnecté, comprendre ailleurs est essentiel. · <a href="/">geolandar.fr</a></footer>
+<footer>${T('Geolandar — Dans un monde de plus en plus complexe et interconnecté, comprendre ailleurs est essentiel.', 'Geolandar — In an increasingly complex and interconnected world, understanding elsewhere is essential.')} · <a href="${LP}/">geolandar.fr</a></footer>
 </body>
 </html>
 `;
@@ -476,52 +529,53 @@ footer{border-top:1px solid var(--bd);color:var(--mu);font-size:.85rem;text-alig
 
 /* ── Écriture ── */
 fs.mkdirSync(OUT, { recursive: true });
-writeFlags();
+if (!EN) writeFlags();
 const done = [];
 const seenP = new Set();
 for (const c of PAYS.filter(x => wanted.has(x.p) && !seenP.has(x.p) && seenP.add(x.p))) {
   const dir = path.join(OUT, slug(c.p));
   fs.mkdirSync(dir, { recursive: true });
-  const svg = mapSvg(c.p);
-  if (svg) fs.writeFileSync(path.join(dir, 'carte.svg'), svg);
+  /* la carte (carte.svg) est écrite par la version française et partagée par la version anglaise */
+  const svg = EN ? fs.existsSync(path.join(ROOT, 'pays', slug(c.p), 'carte.svg')) : mapSvg(c.p);
+  if (svg && !EN) fs.writeFileSync(path.join(dir, 'carte.svg'), svg);
   fs.writeFileSync(path.join(dir, 'index.html'), page(c, !!svg));
   done.push(c);
 }
 /* Page d'index /pays/ */
 const byRegion = {};
 done.forEach(c => (byRegion[c.r] = byRegion[c.r] || []).push(c));
-let hub = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tous les pays : dirigeants, élections et indicateurs | Geolandar</title>
-<meta name="description" content="Liste des pays du monde avec leur dirigeant, leur prochaine élection et leurs indicateurs clés : Europe, Amériques, Afrique, Asie, Océanie.">
-<link rel="canonical" href="${SITE}/pays/"><link rel="icon" type="image/png" href="/favicon.png"><meta property="og:image" content="${SITE}/og-image.png"><style>${CSS}</style>${GC}</head><body>
-<header><a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28"> Geolandar</a><nav><a href="/">Carte et calendrier</a><a href="/elections/">Élections par continent</a><a href="/pays/">Tous les pays</a></nav></header>
-<main><h1>Tous les pays : dirigeants, élections et indicateurs</h1>`;
+let hub = `<!DOCTYPE html><html lang="${T('fr', 'en')}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${T('Tous les pays : dirigeants, élections et indicateurs', 'All countries: leaders, elections and key indicators')} | Geolandar</title>
+<meta name="description" content="${T('Liste des pays du monde avec leur dirigeant, leur prochaine élection et leurs indicateurs clés : Europe, Amériques, Afrique, Asie, Océanie.', 'Every country in the world with its leader, next election and key indicators: Europe, the Americas, Africa, Asia, Oceania.')}">
+<link rel="canonical" href="${SITE}${LP}/pays/">${hreflang(SITE + LP + '/pays/')}<link rel="icon" type="image/png" href="/favicon.png"><meta property="og:image" content="${SITE}/og-image.png"><style>${CSS}</style>${GC}</head><body>
+${entete(SITE + LP + '/pays/')}
+<main><h1>${T('Tous les pays : dirigeants, élections et indicateurs', 'All countries: leaders, elections and key indicators')}</h1>`;
 Object.keys(REGION).forEach(r => {
   if (!byRegion[r]) return;
-  hub += `<section><h2>${REGION[r]}</h2><p class="chips">` + byRegion[r].map(c => `<a href="/pays/${slug(c.p)}/">${esc(nom(c.p))}</a>`).join('') + '</p></section>';
+  hub += `<section><h2>${REGION[r]}</h2><p class="chips">` + byRegion[r].slice().sort((a, z) => nom(a.p).localeCompare(nom(z.p), T('fr', 'en'))).map(c => `<a href="${LP}/pays/${slug(c.p)}/">${esc(nom(c.p))}</a>`).join('') + '</p></section>';
 });
-hub += `</main><footer>Geolandar · <a href="/">geolandar.fr</a></footer></body></html>\n`;
+hub += `</main><footer>Geolandar · <a href="${LP}/">geolandar.fr</a></footer></body></html>\n`;
 fs.writeFileSync(path.join(OUT, 'index.html'), hub);
 
 
 /* Pages « élections par continent » (3 ans) + index /elections/ */
-const EDIR = path.join(ROOT, 'elections'); fs.mkdirSync(EDIR, { recursive: true });
-const HEAD = (title, desc, url) => `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}"><link rel="icon" type="image/png" href="/favicon.png">
+const EDIR = path.join(OUTROOT, 'elections'); fs.mkdirSync(EDIR, { recursive: true });
+const HEAD = (title, desc, url, bilingue = true) => `<!DOCTYPE html><html lang="${T('fr', 'en')}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}">${bilingue ? hreflang(url) : ''}<link rel="icon" type="image/png" href="/favicon.png">
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style>${GC}</head><body>
-<header><a class="brand" href="/"><img src="/favicon.png" alt="" width="28" height="28"> Geolandar</a><nav><a href="/">Carte et calendrier</a><a href="/elections/">Élections par continent</a><a href="/pays/">Tous les pays</a></nav></header><main>`;
-const FOOT = `</main><footer>Geolandar · <a href="/">geolandar.fr</a></footer></body></html>\n`;
+${bilingue ? entete(url) : entete(url).replace(/<a href="[^"]*" hreflang[^>]*>[^<]*<\/a>/, '')}<main>`;
+const FOOT = `</main><footer>Geolandar · <a href="${LP}/">geolandar.fr</a></footer></body></html>\n`;
 const y0 = today.getFullYear(), y1 = horizon.getFullYear();
-let eh = HEAD(`Élections dans le monde ${y0}-${y1} : calendrier par continent | Geolandar`, `Calendrier des élections à venir dans le monde sur trois ans, par continent : Europe, Amériques, Afrique, Asie et Océanie.`, SITE + '/elections/') +
-  `<h1>Élections dans le monde, ${y0}-${y1}</h1><p class="chips">`;
+let eh = HEAD(T(`Élections dans le monde ${y0}-${y1} : calendrier par continent | Geolandar`, `World elections ${y0}-${y1}: calendar by continent | Geolandar`), T(`Calendrier des élections à venir dans le monde sur trois ans, par continent : Europe, Amériques, Afrique, Asie et Océanie.`, `Calendar of upcoming elections worldwide over the next three years, by continent: Europe, the Americas, Africa, Asia and Oceania.`), SITE + LP + '/elections/') +
+  `<h1>${T('Élections dans le monde', 'World elections')}, ${y0}-${y1}</h1><p class="chips">`;
 Object.keys(REGION).forEach(r => {
   const list = upcoming(r); if (!list.length) return;
-  eh += `<a href="/elections/${CSLUG[r]}/">${REGION[r]} (${list.length})</a>`;
+  eh += `<a href="${LP}/elections/${CSLUG[r]}/">${REGION[r].replace(/^the /, '')} (${list.length})</a>`;
   const dir = path.join(EDIR, CSLUG[r]); fs.mkdirSync(dir, { recursive: true });
   const reg = REGION[r];
   fs.writeFileSync(path.join(dir, 'index.html'),
-    HEAD(`Élections en ${reg} ${y0}-${y1} : calendrier des scrutins à venir | Geolandar`, `Toutes les élections à venir en ${reg} d’ici ${y1} : ${list.length} scrutins, avec dates, enjeux et pays concernés.`, `${SITE}/elections/${CSLUG[r]}/`) +
-    `<nav class="crumb"><a href="/">Geolandar</a> › <a href="/elections/">Élections</a> › ${esc(reg)}</nav><h1>Élections en ${esc(reg)} : calendrier ${y0}-${y1}</h1><p>${list.length} scrutins à venir dans les trois prochaines années, classés par date. Le calendrier est mis à jour chaque nuit.</p>` +
+    HEAD(T(`Élections en ${reg} ${y0}-${y1} : calendrier des scrutins à venir | Geolandar`, `Elections in ${reg} ${y0}-${y1}: upcoming election calendar | Geolandar`), T(`Toutes les élections à venir en ${reg} d’ici ${y1} : ${list.length} scrutins, avec dates, enjeux et pays concernés.`, `All upcoming elections in ${reg} until ${y1}: ${list.length} elections, with dates, stakes and countries.`), `${SITE}${LP}/elections/${CSLUG[r]}/`) +
+    `<nav class="crumb"><a href="${LP}/">Geolandar</a> › <a href="${LP}/elections/">${T('Élections', 'Elections')}</a> › ${esc(reg)}</nav><h1>${T(`Élections en ${esc(reg)} : calendrier ${y0}-${y1}`, `Elections in ${esc(reg)}: ${y0}-${y1} calendar`)}</h1><p>${T(`${list.length} scrutins à venir dans les trois prochaines années, classés par date. Le calendrier est mis à jour chaque nuit.`, `${list.length} upcoming elections over the next three years, sorted by date. The calendar is updated every night.`)}</p>` +
     list.map(electionRow).join('') + FOOT);
 });
 eh += `</p>` + FOOT;
@@ -533,14 +587,17 @@ function pageAnnee(an) {
   const L = E.filter(x => anneeE(x) === String(an) && PAYS_SITE.has(x.p) && ePage(x)).sort((a, z) => (a.d || '').localeCompare(z.d || ''));
   const passees = L.filter(x => x.done || isPast(x)), avenir = L.filter(x => !(x.done || isPast(x)));
   const nb = t => L.filter(x => x.t === t).length;
-  const title = `Élections ${an} dans le monde : le calendrier complet | Geolandar`;
-  const desc = `Les ${L.length} élections nationales de ${an} dans le monde, mois par mois : ${nb('p')} présidentielles, ${nb('l')} législatives, référendums… Dates, enjeux et résultats.`;
-  const url = `${SITE}/elections/${an}/`;
-  let b = `<nav class="crumb"><a href="/">Geolandar</a> › <a href="/elections/">Élections</a> › ${an}</nav><h1>Élections ${an} dans le monde</h1>`;
-  const detail = [['p', 'présidentielle'], ['l', 'législatives'], ['s', 'sénatoriales'], ['r', 'référendum'], ['m', 'locales']].filter(([t]) => nb(t)).map(([t, w]) => nb(t) + ' ' + (t === 'p' && nb(t) > 1 ? 'présidentielles' : t === 'r' && nb(t) > 1 ? 'référendums' : w)).join(', ');
-  b += `<p><strong>${L.length} élections nationales</strong> sont recensées en ${an}${detail ? ' : ' + detail : ''}. ${an === y0 ? passees.length + ' ont déjà eu lieu, ' + avenir.length + ' sont à venir. ' : ''}Le calendrier est mis à jour chaque nuit.</p>`;
+  const title = T(`Élections ${an} dans le monde : le calendrier complet | Geolandar`, `${an} elections around the world: the complete calendar | Geolandar`);
+  const desc = T(`Les ${L.length} élections nationales de ${an} dans le monde, mois par mois : ${nb('p')} présidentielles, ${nb('l')} législatives, référendums… Dates, enjeux et résultats.`,
+    `All ${L.length} national elections of ${an} worldwide, month by month: ${nb('p')} presidential, ${nb('l')} legislative, referendums… Dates, stakes and results.`);
+  const url = `${SITE}${LP}/elections/${an}/`;
+  let b = `<nav class="crumb"><a href="${LP}/">Geolandar</a> › <a href="${LP}/elections/">${T('Élections', 'Elections')}</a> › ${an}</nav><h1>${T(`Élections ${an} dans le monde`, `${an} elections around the world`)}</h1>`;
+  const detail = (EN ? [['p', 'presidential'], ['l', 'legislative'], ['s', 'senate'], ['r', 'referendum'], ['m', 'local']] : [['p', 'présidentielle'], ['l', 'législatives'], ['s', 'sénatoriales'], ['r', 'référendum'], ['m', 'locales']])
+    .filter(([t]) => nb(t)).map(([t, w]) => nb(t) + ' ' + (EN ? (t === 'r' && nb(t) > 1 ? 'referendums' : w) : (t === 'p' && nb(t) > 1 ? 'présidentielles' : t === 'r' && nb(t) > 1 ? 'référendums' : w))).join(', ');
+  b += EN ? `<p><strong>${L.length} national elections</strong> are scheduled in ${an}${detail ? ': ' + detail : ''}. ${an === y0 ? passees.length + ' have already taken place, ' + avenir.length + ' are still to come. ' : ''}The calendar is updated every night.</p>`
+    : `<p><strong>${L.length} élections nationales</strong> sont recensées en ${an}${detail ? ' : ' + detail : ''}. ${an === y0 ? passees.length + ' ont déjà eu lieu, ' + avenir.length + ' sont à venir. ' : ''}Le calendrier est mis à jour chaque nuit.</p>`;
   const majeures = L.filter(x => x.t === 'p').sort((a, z) => (isoOk(a.d) ? 0 : 1) - (isoOk(z.d) ? 0 : 1) || (a.d || '').localeCompare(z.d || ''));
-  if (majeures.length) b += `<section><h2>Les élections présidentielles de ${an}</h2><p class="chips">` + majeures.map(x => `<a href="${eLien(x)}">${esc(nom(x.p))} · ${esc(fmtDate(x.d, x.cert))}</a>`).join('') + '</p></section>';
+  if (majeures.length) b += `<section><h2>${T(`Les élections présidentielles de ${an}`, `Presidential elections in ${an}`)}</h2><p class="chips">` + majeures.map(x => `<a href="${eLien(x)}">${esc(nom(x.p))} · ${esc(fmtDate(x.d, x.cert))}</a>`).join('') + '</p></section>';
   for (let m = 0; m < 12; m++) {
     const mm = String(m + 1).padStart(2, '0');
     const lm = L.filter(x => (x.d || '').slice(5, 7) === mm);
@@ -548,81 +605,94 @@ function pageAnnee(an) {
     b += `<section><h2>${MOIS[m].charAt(0).toUpperCase() + MOIS[m].slice(1)} ${an} (${lm.length})</h2>` + lm.map(electionRow).join('') + '</section>';
   }
   const sansMois = L.filter(x => !/^\d{4}-(0[1-9]|1[0-2])/.test(x.d || ''));
-  if (sansMois.length) b += `<section><h2>Date à préciser</h2>` + sansMois.map(electionRow).join('') + '</section>';
-  const qr = [[`Combien d’élections ont lieu en ${an} dans le monde ?`, `Geolandar recense ${L.length} élections nationales en ${an} (${nb('p')} présidentielles et ${nb('l')} législatives notamment), sans compter les élections régionales et locales.`]];
-  if (majeures.length) qr.push([`Quels pays élisent leur président en ${an} ?`, majeures.map(x => nom(x.p)).join(', ') + '.']);
-  qr.push([`Le calendrier est-il à jour ?`, `Oui : il est vérifié chaque nuit à partir de plusieurs sources (Wikidata, Wikipédia, autorités électorales). Une date indiquée « à confirmer » est précisée dès son annonce officielle.`]);
+  if (sansMois.length) b += `<section><h2>${T('Date à préciser', 'Date to be confirmed')}</h2>` + sansMois.map(electionRow).join('') + '</section>';
+  const qr = EN ? [[`How many elections take place in ${an} around the world?`, `Geolandar tracks ${L.length} national elections in ${an} (including ${nb('p')} presidential and ${nb('l')} legislative elections), not counting regional and local elections.`]]
+    : [[`Combien d’élections ont lieu en ${an} dans le monde ?`, `Geolandar recense ${L.length} élections nationales en ${an} (${nb('p')} présidentielles et ${nb('l')} législatives notamment), sans compter les élections régionales et locales.`]];
+  if (majeures.length) qr.push([T(`Quels pays élisent leur président en ${an} ?`, `Which countries elect their president in ${an}?`), majeures.map(x => nom(x.p)).join(', ') + '.']);
+  qr.push(EN ? [`Is the calendar up to date?`, `Yes: it is checked every night against several sources (Wikidata, Wikipedia, electoral authorities). A date marked “to be confirmed” is updated as soon as it is officially announced.`]
+    : [`Le calendrier est-il à jour ?`, `Oui : il est vérifié chaque nuit à partir de plusieurs sources (Wikidata, Wikipédia, autorités électorales). Une date indiquée « à confirmer » est précisée dès son annonce officielle.`]);
   b += faqHtml(qr);
-  b += `<section class="cta"><h2>Voir ces élections sur le globe</h2><p>Globe interactif, dirigeants et institutions de 196 pays.</p><a class="btn" href="/">Ouvrir Geolandar</a></section>`;
-  const ld = [faqLd(qr), { '@context': 'https://schema.org', '@type': 'ItemList', name: `Élections ${an} dans le monde`, numberOfItems: L.length,
+  b += `<section class="cta"><h2>${T('Voir ces élections sur le globe', 'See these elections on the globe')}</h2><p>${T('Globe interactif, dirigeants et institutions de 196 pays.', 'Interactive globe, leaders and institutions of 196 countries.')}</p><a class="btn" href="${ACCUEIL}">${T('Ouvrir Geolandar', 'Open Geolandar')}</a></section>`;
+  const ld = [faqLd(qr), { '@context': 'https://schema.org', '@type': 'ItemList', name: T(`Élections ${an} dans le monde`, `${an} elections around the world`), numberOfItems: L.length,
     itemListElement: L.slice(0, 100).map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: SITE + eLien(x), name: `${TNOM[x.t] || 'Élection'} ${an} ${enPays(x.p)}` })) }];
   return HEAD(title, desc, url).replace('</head>', `<script type="application/ld+json">${JSON.stringify(ld)}</script></head>`) + b + FOOT;
 }
 ANNEES.forEach(an => { const dir = path.join(EDIR, String(an)); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, 'index.html'), pageAnnee(an)); });
-fs.writeFileSync(path.join(EDIR, 'index.html'), eh.replace('</h1><p class="chips">', `</h1><p class="chips">` + ANNEES.map(an => `<a href="/elections/${an}/">📅 Élections ${an}</a>`).join('')));
+fs.writeFileSync(path.join(EDIR, 'index.html'), eh.replace('</h1><p class="chips">', `</h1><p class="chips">` + ANNEES.map(an => `<a href="${LP}/elections/${an}/">📅 ${T('Élections ' + an, an + ' elections')}</a>`).join('')));
 
 /* Pages par élection */
 const MOISN = d => isoOk(d) ? new Date(d + 'T00:00:00') : null;
 function pageElection(e) {
   const p = e.p, n = nom(p), y = anneeE(e), L = LEADERS[p], c = PAYS.find(x => x.p === p) || {}, region = REGION[e.r] || '';
-  const tn = TNOM[e.t] || 'Élection', passe = (e.done || isPast(e)) && !enCours(e);
-  const dateTxt = e.d2 ? `1er tour : ${fmtDate(e.d, e.cert)} · 2nd tour : ${fmtDate(e.d2, 1)}` : fmtDate(e.d, e.cert);
+  const tn = TNOM[e.t] || T('Élection', 'Election'), passe = (e.done || isPast(e)) && !enCours(e);
+  const dateTxt = e.d2 ? `${T('1er tour : ', '1st round: ')}${fmtDate(e.d, e.cert)}${T(' · 2nd tour : ', ' · 2nd round: ')}${fmtDate(e.d2, 1)}` : fmtDate(e.d, e.cert);
   const lieu = enPays(p);
-  const title = passe
-    ? `${tn} ${y} ${lieu} : résultats et vainqueur | Geolandar`
-    : `${tn} ${y} ${lieu} : date, enjeux et dirigeant sortant | Geolandar`;
-  let desc = passe
-    ? `${tn} ${lieu} (${fmtDate(e.d, e.cert)})${e.done && e.result && e.result.winner ? ' : victoire de ' + e.result.winner + (e.result.party ? ' (' + e.result.party + ')' : '') : ' : résultats officiels dès leur publication'}. Contexte et institutions du pays.`
-    : `${tn} ${lieu} : ${dateTxt}. Enjeux du scrutin, dirigeant sortant${L ? ' (' + L.n + ')' : ''}, institutions et indicateurs du pays.`;
+  const W = e.done && e.result && e.result.winner ? tr(e.result.winner) : '', Wp = W && e.result.party ? tr(e.result.party) : '';
+  const title = EN ? (passe ? `${tn} ${y} ${lieu}: results and winner | Geolandar` : `${tn} ${y} ${lieu}: date, stakes and incumbent | Geolandar`)
+    : (passe ? `${tn} ${y} ${lieu} : résultats et vainqueur | Geolandar` : `${tn} ${y} ${lieu} : date, enjeux et dirigeant sortant | Geolandar`);
+  let desc = EN
+    ? (passe ? `${tn} ${lieu} (${fmtDate(e.d, e.cert)})${W ? ': won by ' + W + (Wp ? ' (' + Wp + ')' : '') : ': official results as soon as they are published'}. Context and institutions of the country.`
+      : `${tn} ${lieu}: ${dateTxt}. Stakes, incumbent leader${L ? ' (' + L.n + ')' : ''}, institutions and key indicators of the country.`)
+    : (passe ? `${tn} ${lieu} (${fmtDate(e.d, e.cert)})${W ? ' : victoire de ' + W + (Wp ? ' (' + Wp + ')' : '') : ' : résultats officiels dès leur publication'}. Contexte et institutions du pays.`
+      : `${tn} ${lieu} : ${dateTxt}. Enjeux du scrutin, dirigeant sortant${L ? ' (' + L.n + ')' : ''}, institutions et indicateurs du pays.`);
   if (desc.length > 158) desc = desc.slice(0, 155).replace(/[ ,;:]+\S*$/, '') + '…';
-  const url = `${SITE}/elections/${eslug(e)}/`;
-  let b = `<nav class="crumb" aria-label="Fil d’Ariane"><a href="/">Geolandar</a> › <a href="/elections/">Élections</a> › <a href="/elections/${CSLUG[e.r]}/">${esc(region)}</a> › ${esc(n)} ${y}</nav>`;
+  const url = `${SITE}${LP}/elections/${eslug(e)}/`;
+  let b = `<nav class="crumb" aria-label="${T('Fil d’Ariane', 'Breadcrumb')}"><a href="${LP}/">Geolandar</a> › <a href="${LP}/elections/">${T('Élections', 'Elections')}</a> › <a href="${LP}/elections/${CSLUG[e.r]}/">${esc(region)}</a> › ${esc(n)} ${y}</nav>`;
   b += `<h1>${flagImg(p, 44)} ${esc(tn)} ${y} ${esc(lieu)}</h1>`;
   b += `<div class="card"><div class="ehead"><span class="badge">${esc(tn)}</span><span class="edate">${esc(dateTxt)}</span></div>`;
   const dj = MOISN(enCours(e) ? e.d2 : e.d);
-  if (!passe && dj) { const j = Math.ceil((dj - today) / 86400000); if (j > 0) b += `<p><strong>J−${j}</strong> : ${enCours(e) ? 'le second tour' : 'le scrutin'} a lieu dans ${j} jour${j > 1 ? 's' : ''}.</p>`; }
-  if (!passe && e.cert && e.cert !== 1) b += `<p class="ltitle">Date indicative : elle sera précisée dès son annonce officielle.</p>`;
-  if (enCours(e)) b += `<p><strong>Élection en cours :</strong> le 1er tour a eu lieu, le résultat définitif sera connu après le second tour.</p>`;
-  if (passe && e.done && e.result && e.result.winner) b += `<p class="lname">Vainqueur : ${esc(e.result.winner)}${e.result.party ? ' <span class="ltitle">(' + esc(e.result.party) + ')</span>' : ''}</p>`;
-  if (passe && !e.done) b += `<div class="lock"><span aria-hidden="true">🔒</span> <strong>Résultats disponibles très prochainement</strong><br><span>Le scrutin a eu lieu : les résultats seront publiés dès leur validation.</span></div>`;
+  if (!passe && dj) { const j = Math.ceil((dj - today) / 86400000); if (j > 0) b += EN ? `<p><strong>D−${j}</strong>: ${enCours(e) ? 'the second round' : 'the vote'} takes place in ${j} day${j > 1 ? 's' : ''}.</p>` : `<p><strong>J−${j}</strong> : ${enCours(e) ? 'le second tour' : 'le scrutin'} a lieu dans ${j} jour${j > 1 ? 's' : ''}.</p>`; }
+  if (!passe && e.cert && e.cert !== 1) b += `<p class="ltitle">${T('Date indicative : elle sera précisée dès son annonce officielle.', 'Provisional date: it will be confirmed as soon as it is officially announced.')}</p>`;
+  if (enCours(e)) b += T(`<p><strong>Élection en cours :</strong> le 1er tour a eu lieu, le résultat définitif sera connu après le second tour.</p>`, `<p><strong>Election under way:</strong> the first round has taken place; the final result will be known after the second round.</p>`);
+  if (passe && W) b += `<p class="lname">${T('Vainqueur', 'Winner')} : ${esc(W)}${Wp ? ' <span class="ltitle">(' + esc(Wp) + ')</span>' : ''}</p>`;
+  if (passe && !e.done) b += T(`<div class="lock"><span aria-hidden="true">🔒</span> <strong>Résultats disponibles très prochainement</strong><br><span>Le scrutin a eu lieu : les résultats seront publiés dès leur validation.</span></div>`, `<div class="lock"><span aria-hidden="true">🔒</span> <strong>Results coming very soon</strong><br><span>The vote has taken place: results will be published once validated.</span></div>`);
   b += '</div>';
-  if (e.ctx && (!passe || !e.avantScrutin)) b += `<section><h2>Contexte</h2><p>${esc(e.ctx)}</p></section>`;
-  if (!passe && e.enjeux && e.enjeux.length) b += `<section><h2>Les enjeux</h2><ul class="enj">` + e.enjeux.map(x => `<li><strong>${esc(x.t)}</strong> — ${esc(x.d)}</li>`).join('') + '</ul></section>';
-  if (e.fiabilite && e.fiabilite.txt && (!passe || !e.avantScrutin)) b += `<section><h2>Fiabilité du scrutin</h2><p class="fiab">${esc(e.fiabilite.txt)}${e.fiabilite.src ? ' <em>(sources : ' + esc(e.fiabilite.src) + ')</em>' : ''}</p></section>`;
-  if (L) b += `<section><h2>${passe ? 'Dirigeant actuel' : 'Dirigeant sortant'}</h2><div class="card"><div class="lname">${esc(L.n)}</div><div class="ltitle">${esc(L.t)}${L.p ? ' · ' + esc(L.p) : ''}</div>${L.d ? `<p>${esc(L.d)}</p>` : ''}</div></section>`;
-  const regime = (c.s || '').replace(/^Rép\./, 'République').replace(/Monarchie const\./, 'Monarchie constitutionnelle');
-  b += `<section><h2>${esc(n)} en bref</h2><p>Régime : <strong>${esc(regime || 'non précisé')}</strong>${c.pop ? ` · Population : <strong>${esc(c.pop)}</strong>` : ''}.</p>`;
-  if (wanted.has(p)) b += `<p><a class="btn2" href="/pays/${slug(p)}/">Fiche complète : ${esc(n)} (institutions, indicateurs) →</a></p>`;
+  if (e.ctx && (!passe || !e.avantScrutin)) b += `<section><h2>${T('Contexte', 'Context')}</h2><p>${esc(tr(e.ctx))}</p></section>`;
+  if (!passe && e.enjeux && e.enjeux.length) b += `<section><h2>${T('Les enjeux', 'What is at stake')}</h2><ul class="enj">` + e.enjeux.map(x => `<li><strong>${esc(tr(x.t))}</strong> — ${esc(tr(x.d))}</li>`).join('') + '</ul></section>';
+  if (e.fiabilite && e.fiabilite.txt && (!passe || !e.avantScrutin)) b += `<section><h2>${T('Fiabilité du scrutin', 'Election integrity')}</h2><p class="fiab">${esc(tr(e.fiabilite.txt))}${e.fiabilite.src ? ' <em>(sources : ' + esc(e.fiabilite.src) + ')</em>' : ''}</p></section>`;
+  if (L) b += `<section><h2>${passe ? T('Dirigeant actuel', 'Current leader') : T('Dirigeant sortant', 'Incumbent leader')}</h2><div class="card"><div class="lname">${esc(L.n)}</div><div class="ltitle">${esc(tr(L.t))}${L.p ? ' · ' + esc(tr(L.p)) : ''}</div>${L.d ? `<p>${esc(tr(L.d))}</p>` : ''}</div></section>`;
+  const regime = tr((c.s || '').replace(/^Rép\./, 'République').replace(/Monarchie const\./, 'Monarchie constitutionnelle'));
+  b += `<section><h2>${T(`${esc(n)} en bref`, `${esc(n)} at a glance`)}</h2><p>${T('Régime', 'Political system')} : <strong>${esc(regime || T('non précisé', 'not specified'))}</strong>${c.pop ? ` · Population : <strong>${esc(c.pop)}</strong>` : ''}.</p>`;
+  if (wanted.has(p)) b += `<p><a class="btn2" href="${LP}/pays/${slug(p)}/">${T(`Fiche complète : ${esc(n)} (institutions, indicateurs) →`, `Full country profile: ${esc(n)} (institutions, indicators) →`)}</a></p>`;
   b += '</section>';
   const prec = E.filter(x => x.p === p && x.t === e.t && x !== e && x.done && x.result && x.result.winner && (x.d || '') < (e.d || ''))
     .sort((a, z) => (z.d || '').localeCompare(a.d || ''))[0];
-  if (prec) b += `<section><h2>Le scrutin précédent</h2><p>${esc(TNOM[prec.t] || 'Élection')} ${esc(fmtDate(prec.d, prec.cert))} : victoire de <strong>${esc(prec.result.winner)}</strong>${prec.result.party ? ' (' + esc(prec.result.party) + ')' : ''}.${eLien(prec) ? ` <a href="${eLien(prec)}">Voir ce scrutin →</a>` : ''}</p></section>`;
+  if (prec) b += `<section><h2>${T('Le scrutin précédent', 'The previous election')}</h2><p>${esc(TNOM[prec.t] || T('Élection', 'Election'))} ${esc(fmtDate(prec.d, prec.cert))}${T(' : victoire de ', ': won by ')}<strong>${esc(tr(prec.result.winner))}</strong>${prec.result.party ? ' (' + esc(tr(prec.result.party)) + ')' : ''}.${eLien(prec) ? ` <a href="${eLien(prec)}">${T('Voir ce scrutin →', 'See this election →')}</a>` : ''}</p></section>`;
   const mois = (e.d || '').slice(0, 7);
   const memeMois = /^\d{4}-\d{2}$/.test(mois) && !/-00$/.test(mois)
     ? E.filter(x => x.p !== p && (x.d || '').slice(0, 7) === mois && ePage(x) && PAYS_SITE.has(x.p)).sort((a, z) => (a.d || '').localeCompare(z.d || '')) : [];
-  if (memeMois.length) b += `<section><h2>Le même mois dans le monde (${MOIS[+mois.slice(5, 7) - 1]} ${y})</h2><p class="chips">` + memeMois.slice(0, 12).map(x => `<a href="${eLien(x)}">${esc(nom(x.p))} · ${esc(TNOM[x.t] || 'Élection')}</a>`).join('') + '</p></section>';
-  if (ANNEES.includes(+y)) b += `<p><a class="btn2" href="/elections/${y}/">Toutes les élections de ${y} dans le monde →</a></p>`;
+  if (memeMois.length) b += `<section><h2>${T('Le même mois dans le monde', 'The same month around the world')} (${MOIS[+mois.slice(5, 7) - 1]} ${y})</h2><p class="chips">` + memeMois.slice(0, 12).map(x => `<a href="${eLien(x)}">${esc(nom(x.p))} · ${esc(TNOM[x.t] || T('Élection', 'Election'))}</a>`).join('') + '</p></section>';
+  if (ANNEES.includes(+y)) b += `<p><a class="btn2" href="${LP}/elections/${y}/">${T(`Toutes les élections de ${y} dans le monde →`, `All ${y} elections around the world →`)}</a></p>`;
   const autresPays = E.filter(x => x.p === p && x !== e && ePage(x)).sort((a, z) => (a.d || '').localeCompare(z.d || ''));
-  if (autresPays.length) b += `<section><h2>Autres scrutins ${esc(lieu)}</h2><p class="chips">` + autresPays.map(x => `<a href="${eLien(x)}">${esc(TNOM[x.t] || 'Élection')} ${anneeE(x)}</a>`).join('') + '</p></section>';
+  if (autresPays.length) b += `<section><h2>${T('Autres scrutins', 'Other elections')} ${esc(lieu)}</h2><p class="chips">` + autresPays.map(x => `<a href="${eLien(x)}">${esc(TNOM[x.t] || T('Élection', 'Election'))} ${anneeE(x)}</a>`).join('') + '</p></section>';
   const autres = upcoming(e.r).filter(x => x.p !== p).slice(0, 6);
-  if (autres.length) b += `<section><h2>Prochaines élections : ${esc(region)}</h2>` + autres.map(electionRow).join('') + `<p><a class="btn2" href="/elections/${CSLUG[e.r]}/">Calendrier complet ${esc(region)} →</a></p></section>`;
-  const qrE = [], plur = /^Élections/.test(tn);
-  const leScrutin = (plur ? 'les ' : e.t === 'r' ? 'le ' : 'l’') + tn.charAt(0).toLowerCase() + tn.slice(1) + ' ' + y + ' ' + lieu;
-  qrE.push([`Quand ${passe ? (plur ? 'ont eu lieu' : 'a eu lieu') : (plur ? 'ont lieu' : 'a lieu')} ${leScrutin} ?`,
-    `${dateTxt}.` + (!passe && e.cert && e.cert !== 1 ? ' Date indicative : elle sera précisée dès son annonce officielle.' : '')]);
-  if (passe && e.done && e.result && e.result.winner) qrE.push([`Qui a remporté ${leScrutin} ?`, `${e.result.winner}${e.result.party ? ' (' + e.result.party + ')' : ''}.`]);
-  if (L) qrE.push([passe ? `Qui est au pouvoir ${lieu} aujourd’hui ?` : `Qui est le dirigeant sortant ${lieu} ?`, `${L.n} (${L.t}${L.p ? ', ' + L.p : ''}).`]);
-  qrE.push([`Où suivre les résultats ?`, `Sur cette page, mise à jour chaque nuit, et sur le globe interactif de Geolandar.${SRC[p] ? ' Les résultats officiels sont publiés par ' + SRC[p].n + '.' : ''}`]);
+  if (autres.length) b += `<section><h2>${T('Prochaines élections', 'Upcoming elections')} : ${esc(region)}</h2>` + autres.map(electionRow).join('') + `<p><a class="btn2" href="${LP}/elections/${CSLUG[e.r]}/">${T(`Calendrier complet ${esc(region)} →`, `Full calendar: ${esc(region)} →`)}</a></p></section>`;
+  const qrE = [];
+  if (EN) {
+    const theElec = 'the ' + y + ' ' + tn.charAt(0).toLowerCase() + tn.slice(1) + ' ' + lieu;
+    qrE.push([`When ${passe ? 'did' : 'does'} ${theElec} take place?`, `${dateTxt}.` + (!passe && e.cert && e.cert !== 1 ? ' Provisional date: it will be confirmed as soon as it is officially announced.' : '')]);
+    if (passe && W) qrE.push([`Who won ${theElec}?`, `${W}${Wp ? ' (' + Wp + ')' : ''}.`]);
+    if (L) qrE.push([passe ? `Who is in power ${lieu} today?` : `Who is the incumbent leader ${lieu}?`, `${L.n} (${tr(L.t)}${L.p ? ', ' + tr(L.p) : ''}).`]);
+    qrE.push([`Where can I follow the results?`, `On this page, updated every night, and on the Geolandar interactive globe.${SRC[p] ? ' Official results are published by ' + SRC[p].n + '.' : ''}`]);
+  } else {
+    const plur = /^Élections/.test(tn);
+    const leScrutin = (plur ? 'les ' : e.t === 'r' ? 'le ' : 'l’') + tn.charAt(0).toLowerCase() + tn.slice(1) + ' ' + y + ' ' + lieu;
+    qrE.push([`Quand ${passe ? (plur ? 'ont eu lieu' : 'a eu lieu') : (plur ? 'ont lieu' : 'a lieu')} ${leScrutin} ?`,
+      `${dateTxt}.` + (!passe && e.cert && e.cert !== 1 ? ' Date indicative : elle sera précisée dès son annonce officielle.' : '')]);
+    if (passe && W) qrE.push([`Qui a remporté ${leScrutin} ?`, `${W}${Wp ? ' (' + Wp + ')' : ''}.`]);
+    if (L) qrE.push([passe ? `Qui est au pouvoir ${lieu} aujourd’hui ?` : `Qui est le dirigeant sortant ${lieu} ?`, `${L.n} (${L.t}${L.p ? ', ' + L.p : ''}).`]);
+    qrE.push([`Où suivre les résultats ?`, `Sur cette page, mise à jour chaque nuit, et sur le globe interactif de Geolandar.${SRC[p] ? ' Les résultats officiels sont publiés par ' + SRC[p].n + '.' : ''}`]);
+  }
   b += faqHtml(qrE);
-  b += `<section class="cta"><h2>Suivre toutes les élections du monde</h2><p>Globe interactif, calendrier mondial, dirigeants et institutions de 196 pays, mis à jour chaque jour.</p><a class="btn" href="/">Ouvrir Geolandar</a></section>`;
+  b += `<section class="cta"><h2>${T('Suivre toutes les élections du monde', 'Follow every election in the world')}</h2><p>${T('Globe interactif, calendrier mondial, dirigeants et institutions de 196 pays, mis à jour chaque jour.', 'Interactive globe, world calendar, leaders and institutions of 196 countries, updated every day.')}</p><a class="btn" href="${ACCUEIL}">${T('Ouvrir Geolandar', 'Open Geolandar')}</a></section>`;
   const ld = [faqLd(qrE), { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Geolandar', item: SITE + '/' },
-      { '@type': 'ListItem', position: 2, name: 'Élections', item: SITE + '/elections/' },
+      { '@type': 'ListItem', position: 1, name: 'Geolandar', item: SITE + LP + '/' },
+      { '@type': 'ListItem', position: 2, name: T('Élections', 'Elections'), item: SITE + LP + '/elections/' },
       { '@type': 'ListItem', position: 3, name: `${tn} ${y} ${lieu}`, item: url }] }];
   if (isoOk(e.d)) ld.push({ '@context': 'https://schema.org', '@type': 'Event', name: `${tn} ${y} ${lieu}`, startDate: e.d,
     ...(isoOk(e.d2) ? { endDate: e.d2 } : {}), eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
     location: { '@type': 'Place', name: n, address: { '@type': 'PostalAddress', addressCountry: (ISOC[p] || '').toUpperCase() || n } },
-    description: desc, url, organizer: { '@type': 'Organization', name: SRC[p] ? SRC[p].n : 'Autorité électorale ' + (n), ...(SRC[p] ? { url: SRC[p].url } : {}) }, image: SITE + '/og-image.png' });
+    description: desc, url, organizer: { '@type': 'Organization', name: SRC[p] ? SRC[p].n : T('Autorité électorale ', 'Electoral authority of ') + (n), ...(SRC[p] ? { url: SRC[p].url } : {}) }, image: SITE + '/og-image.png' });
   return HEAD(title, desc, url).replace('</head>', `<script type="application/ld+json">${JSON.stringify(ld)}</script></head>`) + b + FOOT;
 }
 const EPAGES = [];
@@ -652,7 +722,14 @@ fetch('${SB_URL}/rest/v1/rpc/inscrire_attente',{method:'POST',headers:{apikey:'$
 .then(function(r){return r.ok?r.json():Promise.reject();}).then(function(ok){o.textContent=ok?'✅ Merci ! Vous serez prévenu(e) dès l’ouverture.':'Adresse e-mail invalide.';if(ok)m.value='';})
 .catch(function(){o.textContent='Inscription indisponible pour le moment. Écrivez à contact@geolandar.fr.';});return false;}</script>`;
 }
-{
+if (EN) {
+  /* Page d'accueil anglaise /en/ : porte d'entrée pour les moteurs de recherche, renvoie vers le globe en anglais */
+  let a = `<h1>Geolandar — every election in the world</h1><p>An interactive globe tracking elections, leaders and institutions in 196 countries, updated every night.</p>
+<p class="chips"><a href="/?lang=en">🌍 Open the interactive globe</a><a href="/en/elections/${y0 + 1}/">📅 ${y0 + 1} elections</a><a href="/en/elections/">🗳️ Calendar by continent</a><a href="/en/pays/">🏳️ All countries</a></p>
+<section><h2>Upcoming elections</h2>` + AVENIR.filter(e => PAYS_SITE.has(e.p)).slice(0, 10).map(electionRow).join('') + `</section>`;
+  fs.writeFileSync(path.join(OUTROOT, 'index.html'), HEAD('Geolandar — world elections calendar, leaders and institutions', 'Every upcoming election in the world on an interactive globe: dates, stakes, results, current leaders and key indicators for 196 countries.', SITE + '/en/') + a + FOOT);
+}
+if (!EN) {
   const WDIR = path.join(ROOT, 'widget', 'calendrier'); fs.mkdirSync(WDIR, { recursive: true });
   const data = AVENIR.filter(e => PAYS_SITE.has(e.p)).slice(0, 60).map(e => ({
     d: fmtDate(e.d, e.cert), p: nom(e.p), t: TYPEF[e.t] || 'Scrutin', r: CSLUG[e.r] || '',
@@ -693,34 +770,39 @@ var q='?n='+n+(r?'&region='+r:'')+(t?'&theme='+t:''),h=Math.round(90+n*64);
 document.getElementById('ap').src='/widget/calendrier/'+q;document.getElementById('ap').height=h;
 document.getElementById('code').value='<iframe src="${SITE}/widget/calendrier/'+q+'" width="100%" height="'+h+'" style="border:0;border-radius:12px;max-width:480px" loading="lazy" title="Prochaines élections dans le monde — Geolandar"></iframe>\\n<p style="font-size:12px;margin:4px 0"><a href="${SITE}/elections/">Calendrier des élections dans le monde</a> — Geolandar</p>';}
 ['oR','oN','oT'].forEach(function(i){document.getElementById(i).onchange=maj;});</script>`;
-  fs.writeFileSync(path.join(IDIR, 'index.html'), HEAD('Calendrier des élections à intégrer sur votre site (gratuit) | Geolandar', 'Affichez gratuitement les prochaines élections dans le monde sur votre site, votre blog ou votre ENT : un calendrier à copier-coller, mis à jour chaque jour.', SITE + '/integrer/') + b + FOOT);
+  fs.writeFileSync(path.join(IDIR, 'index.html'), HEAD('Calendrier des élections à intégrer sur votre site (gratuit) | Geolandar', 'Affichez gratuitement les prochaines élections dans le monde sur votre site, votre blog ou votre ENT : un calendrier à copier-coller, mis à jour chaque jour.', SITE + '/integrer/', false) + b + FOOT);
 
   /* Page d'arrivée depuis Instagram (lien de la bio) : non indexée */
   const GDIR = path.join(ROOT, 'instagram'); fs.mkdirSync(GDIR, { recursive: true });
   let g = `<h1>Bienvenue sur Geolandar 👋</h1><p>Vous venez d’Instagram ? Ici, toutes les élections du monde, les dirigeants et les institutions de 196 pays, mis à jour chaque jour.</p>
 <p class="chips"><a href="/">🌍 Ouvrir le globe</a><a href="/elections/${y0 + 1}/">📅 Élections ${y0 + 1}</a><a href="/elections/">🗳️ Calendrier par continent</a><a href="/pays/">🏳️ Tous les pays</a></p>
 <section><h2>Les prochaines élections</h2>` + AVENIR.filter(e => PAYS_SITE.has(e.p)).slice(0, 6).map(electionRow).join('') + `</section>` + attenteHtml('instagram');
-  fs.writeFileSync(path.join(GDIR, 'index.html'), HEAD('Geolandar — toutes les élections du monde', 'Les prochaines élections dans le monde, les dirigeants et les institutions de 196 pays.', SITE + '/instagram/').replace('</head>', '<meta name="robots" content="noindex"></head>') + g + FOOT);
+  fs.writeFileSync(path.join(GDIR, 'index.html'), HEAD('Geolandar — toutes les élections du monde', 'Les prochaines élections dans le monde, les dirigeants et les institutions de 196 pays.', SITE + '/instagram/', false).replace('</head>', '<meta name="robots" content="noindex"></head>') + g + FOOT);
 }
 
 /* Sitemap (uniquement avec --sitemap) */
+if (EN) {   /* textes sans traduction : ajoutés au dictionnaire par tools/traduire.py la nuit suivante */
+  fs.writeFileSync(path.join(ROOT, 'data', 'manquants_en.json'), JSON.stringify([...MANQUANTS].sort(), null, 0));
+  console.log('Anglais : ' + MANQUANTS.size + ' texte(s) encore sans traduction');
+}
 if (args.includes('--sitemap')) {
   const iso = today.toISOString().slice(0, 10);
   const crypto = require('crypto');
-  const LMF = path.join(ROOT, 'data', 'lastmod.json');
+  const LMF = path.join(ROOT, 'data', EN ? 'lastmod_en.json' : 'lastmod.json');
   let LM = {}; try { LM = JSON.parse(fs.readFileSync(LMF, 'utf8')); } catch (e) {}
   const fichier = u => path.join(ROOT, u.replace(SITE + '/', ''), 'index.html');
+  const S = SITE + LP;
   /* Empreinte du contenu, sans le compte à rebours (J−n) qui change chaque jour */
   const empreinte = u => { try { return crypto.createHash('sha1').update(fs.readFileSync(fichier(u), 'utf8').replace(/<strong>J−\d+<\/strong>[^<]*/g, '').replace(/\d+ jours?/g, '')).digest('hex').slice(0, 16); } catch (e) { return ''; } };
   const changees = [];
   const lastmod = u => { const h = empreinte(u); if (!LM[u] || LM[u].h !== h) { LM[u] = { h, d: iso }; changees.push(u); } return LM[u].d; };
-  const urls = [[SITE + '/', '1.0', 'daily'], [SITE + '/pays/', '0.8', 'daily'], [SITE + '/elections/', '0.8', 'daily'], ...Object.keys(REGION).filter(r => upcoming(r).length).map(r => [`${SITE}/elections/${CSLUG[r]}/`, '0.8', 'daily']), ...done.map(c => [`${SITE}/pays/${slug(c.p)}/`, '0.7', 'weekly']), ...ANNEES.map(an => [`${SITE}/elections/${an}/`, '0.9', 'daily']), [SITE + '/integrer/', '0.6', 'weekly'], ...EPAGES.map(e => [`${SITE}/elections/${eslug(e)}/`, (e.done || isPast(e)) ? '0.6' : '0.9', 'daily'])];
-  fs.writeFileSync(path.join(ROOT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  const urls = [[S + '/', '1.0', 'daily'], [S + '/pays/', '0.8', 'daily'], [S + '/elections/', '0.8', 'daily'], ...Object.keys(REGION).filter(r => upcoming(r).length).map(r => [`${S}/elections/${CSLUG[r]}/`, '0.8', 'daily']), ...done.map(c => [`${S}/pays/${slug(c.p)}/`, '0.7', 'weekly']), ...ANNEES.map(an => [`${S}/elections/${an}/`, '0.9', 'daily']), ...(EN ? [] : [[SITE + '/integrer/', '0.6', 'weekly']]), ...EPAGES.map(e => [`${S}/elections/${eslug(e)}/`, (e.done || isPast(e)) ? '0.6' : '0.9', 'daily'])];
+  fs.writeFileSync(path.join(ROOT, EN ? 'sitemap-en.xml' : 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map(([u, pr, f]) => `  <url>\n    <loc>${u}</loc>\n    <lastmod>${lastmod(u)}</lastmod>\n    <changefreq>${f}</changefreq>\n    <priority>${pr}</priority>\n  </url>`).join('\n') + '\n</urlset>\n');
   const garder = new Set(urls.map(x => x[0])); Object.keys(LM).forEach(u => { if (!garder.has(u)) delete LM[u]; });
   fs.writeFileSync(LMF, JSON.stringify(LM, null, 0));
   /* Pages nouvelles ou modifiées : envoyées à Bing et Yandex (IndexNow) par le workflow */
-  fs.writeFileSync(path.join(ROOT, 'data', 'indexnow_urls.txt'), changees.join('\n') + (changees.length ? '\n' : ''));
+  (EN ? fs.appendFileSync : fs.writeFileSync)(path.join(ROOT, 'data', 'indexnow_urls.txt'), changees.join('\n') + (changees.length ? '\n' : ''));
   console.log('Sitemap : ' + urls.length + ' adresses, ' + changees.length + ' nouvelle(s) ou modifiée(s)');
 }
-console.log(`${done.length} page(s) générée(s) dans pays/ : ${done.map(c => slug(c.p)).join(', ')}`);
+console.log(`${done.length} page(s) générée(s) dans ${EN ? 'en/' : ''}pays/`);

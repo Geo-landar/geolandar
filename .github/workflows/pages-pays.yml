@@ -7,7 +7,7 @@ on:
     - cron: '30 1 * * *'
   push:
     branches: [main]
-    paths: ['index.html', 'generate_pages.js']
+    paths: ['index.html', 'generate_pages.js', 'data/traductions_en.json']
   workflow_dispatch:
 
 permissions:
@@ -25,12 +25,14 @@ jobs:
       - run: npm ci
       - name: Générer les pages
         run: node generate_pages.js --all --sitemap
+      - name: Générer les pages anglaises (/en/)
+        run: node generate_pages.js --all --sitemap --en
       - name: Enregistrer s'il y a des changements
         run: |
           git config user.name "geolandar-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add pays elections flags sitemap.xml
-          git add -f data/lastmod.json data/indexnow_urls.txt
+          git add pays elections flags sitemap.xml sitemap-en.xml en integrer widget instagram
+          git add -f data/lastmod.json data/lastmod_en.json data/indexnow_urls.txt data/manquants_en.json
           if git diff --cached --quiet; then echo "Aucun changement"; else git commit -m "Pages pays : mise à jour automatique" && git push; fi
       - name: Signaler les pages nouvelles ou modifiées à Bing et Yandex (IndexNow)
         run: |

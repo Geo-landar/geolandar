@@ -91,6 +91,9 @@ def main():
     # relevés une fois dans le site et gardés dans data/textes_courts.json
     try: sources |= set(json.load(open(os.path.join(os.path.dirname(SORTIE), "textes_courts.json"), encoding="utf-8")))
     except Exception: pass
+    # Textes des pages anglaises encore sans traduction (relevés par generate_pages.js --en)
+    try: sources |= set(json.load(open(os.path.join(os.path.dirname(SORTIE), "manquants_en.json"), encoding="utf-8")))
+    except Exception: pass
     a_faire = sorted(t for t in sources if t not in dico and t not in corr)
     print(f"  {len(sources)} textes français relevés, {len(a_faire)} à traduire")
     if a_faire and not CLE:

@@ -17,6 +17,7 @@
 <title>Geolandar — Calendrier mondial des élections 2026-2028</title>
 <meta name="description" content="Calendrier des élections dans le monde : dates, résultats, dirigeants et institutions de 196 pays. Carte interactive pour suivre la politique de chaque pays.">
 <link rel="canonical" href="https://geolandar.fr/">
+<link rel="alternate" hreflang="fr" href="https://geolandar.fr/"><link rel="alternate" hreflang="en" href="https://geolandar.fr/en/"><link rel="alternate" hreflang="x-default" href="https://geolandar.fr/">
 <link rel="icon" type="image/png" href="https://geolandar.fr/favicon.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Geolandar">
@@ -3649,6 +3650,8 @@ function toggleTheme(){
   }
 })();
 
+/* Lien direct vers le site en anglais : geolandar.fr/?lang=en */
+if(/[?&]lang=en\b/.test(location.search)) window.addEventListener('load',function(){ setTimeout(function(){ if(typeof setLang==='function') setLang('en'); },400); });
 function setLang(l){
   lang=l;
   var fr=(l==='fr');
