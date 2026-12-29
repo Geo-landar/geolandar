@@ -4748,6 +4748,12 @@ function _tradTexte(n){
   if (!k || k.length < 3) return;
   if (lang === 'en') {
     var en = TRAD_EN && TRAD_EN[k];
+    if (!en && TRAD_EN && /( — | · | – | : |, | \/ )/.test(k)) {
+      /* Texte composé (« Roumen Radev — Premier ministre ») : on traduit chaque morceau connu */
+      var vu = false, parts = k.split(/( — | · | – | : |, | \/ )/);
+      en = parts.map(function(x){ var t = TRAD_EN[x.trim()]; if (t) { vu = true; return x.replace(x.trim(), t); } return x; }).join('');
+      if (!vu) en = null;
+    }
     if (en && en !== k) { n._fr = v; n.nodeValue = v.replace(k, en); }
   } else if (n._fr) { n.nodeValue = n._fr; n._fr = null; }
 }

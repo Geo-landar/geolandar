@@ -58,7 +58,7 @@ def textes_supabase():
         for r in rows:
             for c in champs:
                 v = (r.get(c) or "").strip()
-                if len(v) >= 4 and FRANCAIS.search(v): res.add(v)
+                if len(v) >= 4 and (FRANCAIS.search(v) or c in ("titre", "designe_titre")): res.add(v)
     return res
 
 URLS = ["https://api-free.deepl.com/v2/translate", "https://api.deepl.com/v2/translate"]
@@ -87,6 +87,10 @@ def main():
     sources = set()
     for f in sys.argv[1:]: sources |= textes_du_fichier(f)
     sources |= textes_supabase()
+    # Libellés courts sans marque du français (noms de pays, régimes, fonctions, boutons) :
+    # relevés une fois dans le site et gardés dans data/textes_courts.json
+    try: sources |= set(json.load(open(os.path.join(os.path.dirname(SORTIE), "textes_courts.json"), encoding="utf-8")))
+    except Exception: pass
     a_faire = sorted(t for t in sources if t not in dico and t not in corr)
     print(f"  {len(sources)} textes français relevés, {len(a_faire)} à traduire")
     if a_faire and not CLE:
