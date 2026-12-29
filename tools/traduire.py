@@ -54,14 +54,21 @@ def textes_supabase():
                 if len(v) >= 4 and FRANCAIS.search(v): res.add(v)
     return res
 
+URLS = ["https://api-free.deepl.com/v2/translate", "https://api.deepl.com/v2/translate"]
+if not CLE.endswith(":fx"): URLS.reverse()
+
 def deepl(textes):
-    url = "https://api-free.deepl.com/v2/translate" if CLE.endswith(":fx") else "https://api.deepl.com/v2/translate"
-    r = requests.post(url, headers={"Authorization": f"DeepL-Auth-Key {CLE}"}, timeout=120,
-                      json={"text": textes, "source_lang": "FR", "target_lang": "EN-GB", "preserve_formatting": True})
-    if r.status_code == 456:
-        raise RuntimeError("quota DeepL du mois atteint")
-    r.raise_for_status()
-    return [t["text"] for t in r.json()["translations"]]
+    # Selon l'offre (Free, Developer, Pro), la clé fonctionne sur l'une ou l'autre adresse :
+    # on essaie la plus probable, puis l'autre si DeepL répond « clé refusée » (403).
+    for i, url in enumerate(URLS):
+        r = requests.post(url, headers={"Authorization": f"DeepL-Auth-Key {CLE}"}, timeout=120,
+                          json={"text": textes, "source_lang": "FR", "target_lang": "EN-GB", "preserve_formatting": True})
+        if r.status_code == 403 and i == 0:
+            URLS.reverse(); continue
+        if r.status_code == 456:
+            raise RuntimeError("crédit de caractères DeepL épuisé")
+        r.raise_for_status()
+        return [t["text"] for t in r.json()["translations"]]
 
 def main():
     dico = {}
