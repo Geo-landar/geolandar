@@ -1,17 +1,17 @@
 {
- "genere_le": "2026-12-29 10:03",
+ "genere_le": "2026-12-30 07:44",
  "chambres": [
   {
    "pays": "Dominique",
    "chambre": "Chambre d'assemblée (élus)",
    "election": "2026-12-16",
-   "jours": 13
+   "jours": 14
   },
   {
    "pays": "Guinee",
    "chambre": "Assemblée nationale",
    "election": "2026-12-20",
-   "jours": 9
+   "jours": 10
   }
  ],
  "dirigeants_regionaux": [
@@ -122,5 +122,10 @@
   "Vanuatu (2025-01-16)",
   "Venezuela (2025-05-25)"
  ],
- "dirigeants_nationaux": []
+ "dirigeants_nationaux": [],
+ "liste_attente": {
+  "total": 0,
+  "30_derniers_jours": 0,
+  "par_provenance": {}
+ }
 }
