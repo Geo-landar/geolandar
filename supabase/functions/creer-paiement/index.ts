@@ -20,6 +20,10 @@ Deno.serve(async (req) => {
       client = (await stripe.customers.create({ email: user.email, metadata: { user_id: user.id } })).id;
       await admin.from("abonnements").upsert({ user_id: user.id, email: user.email, stripe_customer: client, updated_at: new Date().toISOString() });
     }
+    // Essai gratuit de 7 jours, une seule fois par compte (pas d'essai si le compte a déjà été abonné)
+    const ESSAI_JOURS = 7;
+    const essai = !ab?.stripe_subscription;
+    const fin = new Date(Date.now() + ESSAI_JOURS * 86400000).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
     const page = retour(url, origin);
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -28,11 +32,14 @@ Deno.serve(async (req) => {
       line_items: [{ price: prix.data[0].id, quantity: 1 }],
       locale: "fr",
       allow_promotion_codes: true,
-      subscription_data: { metadata: { user_id: user.id } },
+      subscription_data: { metadata: { user_id: user.id },
+        ...(essai ? { trial_period_days: ESSAI_JOURS, trial_settings: { end_behavior: { missing_payment_method: "cancel" } } } : {}) },
+      payment_method_collection: "always",
       success_url: page + (page.includes("?") ? "&" : "?") + "abonnement=merci",
       cancel_url: page,
-      custom_text: { submit: { message:
-        "En vous abonnant, vous demandez l'accès immédiat au contenu et renoncez à votre droit de rétractation de 14 jours. Résiliable à tout moment depuis « Mon compte »." } },
+      custom_text: { submit: { message: essai
+        ? `Essai gratuit de ${ESSAI_JOURS} jours : aucun prélèvement avant le ${fin}. Sans résiliation avant cette date, l'abonnement démarre automatiquement au tarif affiché. En confirmant, vous demandez l'accès immédiat au contenu et renoncez à votre droit de rétractation de 14 jours. Résiliable à tout moment, en 3 clics, depuis « Mon compte ».`
+        : "En vous abonnant, vous demandez l'accès immédiat au contenu et renoncez à votre droit de rétractation de 14 jours. Résiliable à tout moment depuis « Mon compte »." } },
     });
     return reponse(origin, { url: session.url });
   } catch (e) {
