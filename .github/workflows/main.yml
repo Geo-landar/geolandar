@@ -72,6 +72,16 @@ jobs:
           SITE_ALERTES: https://geo-landar.github.io/geolandar-dev/
         run: python tools/envoyer_emails.py
 
+      - name: Indicateurs économiques détaillés (Banque mondiale, une fois par semaine)
+        if: always()
+        continue-on-error: true
+        run: |
+          python tools/economie.py
+          git config user.name "geolandar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          [ -f data/economie.json ] && git add -f data/economie.json
+          if git diff --cached --quiet; then echo "Économie inchangée"; else git commit -m "Indicateurs économiques" && git pull --rebase && git push; fi
+
       - name: Rapport « à mettre à jour à la main » et alertes
         if: always()
         env:
