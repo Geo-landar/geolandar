@@ -1,5 +1,19 @@
 {
- "genere_le": "2026-12-31 07:48",
+ "genere_le": "2026-12-31 09:35",
+ "chambres": [
+  {
+   "pays": "Dominique",
+   "chambre": "Chambre d'assemblée (élus)",
+   "election": "2026-12-16",
+   "jours": 15
+  },
+  {
+   "pays": "Guinee",
+   "chambre": "Assemblée nationale",
+   "election": "2026-12-20",
+   "jours": 11
+  }
+ ],
  "dirigeants_regionaux": [
   "Bresil / Alagoas : site 'JHC (João Henrique Caldas)', proposé 'Paulo Dantas' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Amapá : site 'Dr. Furlan', proposé 'Clécio Luís' (liste Wikipédia, article Wikipédia ; sans date)",
@@ -109,20 +123,6 @@
   "Venezuela (2025-05-25)"
  ],
  "dirigeants_nationaux": [],
- "chambres": [
-  {
-   "pays": "Dominique",
-   "chambre": "Chambre d'assemblée (élus)",
-   "election": "2026-12-16",
-   "jours": 15
-  },
-  {
-   "pays": "Guinee",
-   "chambre": "Assemblée nationale",
-   "election": "2026-12-20",
-   "jours": 11
-  }
- ],
  "liste_attente": {
   "total": 0,
   "30_derniers_jours": 0,
