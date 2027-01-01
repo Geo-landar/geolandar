@@ -1,19 +1,5 @@
 {
- "genere_le": "2026-12-31 09:35",
- "chambres": [
-  {
-   "pays": "Dominique",
-   "chambre": "Chambre d'assemblée (élus)",
-   "election": "2026-12-16",
-   "jours": 15
-  },
-  {
-   "pays": "Guinee",
-   "chambre": "Assemblée nationale",
-   "election": "2026-12-20",
-   "jours": 11
-  }
- ],
+ "genere_le": "2027-01-01 07:59",
  "dirigeants_regionaux": [
   "Bresil / Alagoas : site 'JHC (João Henrique Caldas)', proposé 'Paulo Dantas' (liste Wikipédia, article Wikipédia ; sans date)",
   "Bresil / Amapá : site 'Dr. Furlan', proposé 'Clécio Luís' (liste Wikipédia, article Wikipédia ; sans date)",
@@ -33,6 +19,21 @@
   "Suede / Blekinge : site 'Robert Lindén', proposé 'Ulrica Messing' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Skåne : site 'Carl Johan Sonesson', proposé 'Peter Danielsson' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)",
   "Suede / Västerbotten : site 'Peter Olofsson', proposé 'Helene Hellmark Knutsson' (Wikidata, article Wikipédia ; prise de fonction antérieure à notre vérification)"
+ ],
+ "dirigeants_nationaux": [],
+ "chambres": [
+  {
+   "pays": "Dominique",
+   "chambre": "Chambre d'assemblée (élus)",
+   "election": "2026-12-16",
+   "jours": 16
+  },
+  {
+   "pays": "Guinee",
+   "chambre": "Assemblée nationale",
+   "election": "2026-12-20",
+   "jours": 12
+  }
  ],
  "elections_sans_resultat": [
   "Albanie (2025-05-11)",
@@ -122,7 +123,6 @@
   "Vanuatu (2025-01-16)",
   "Venezuela (2025-05-25)"
  ],
- "dirigeants_nationaux": [],
  "liste_attente": {
   "total": 0,
   "30_derniers_jours": 0,
